@@ -1,0 +1,35 @@
+[
+  {
+    "file": "paint-normal.jpg",
+    "author": "ambientCG; processed mirror: itz019/tls-textures",
+    "license": "CC0-1.0",
+    "source": "https://github.com/itz019/tls-textures/blob/a6be37350995fe094b3ee94baffba8154fd86040/metal_rusty_paint_NormalGL.jpg",
+    "licenseEvidence": "https://github.com/itz019/tls-textures/blob/a6be37350995fe094b3ee94baffba8154fd86040/README.md",
+    "originalSha256": "5addf3411b8c402cce00204435b711cbe85c8ac9b9cf91cc545a0f3c0dc94361",
+    "sha256": "6747bdbfa4c7154d6fbdbefba69f98394d9df5935331ad918faeaef7835122ed",
+    "processing": "Resized to 512x512; JPEG quality 90, no chroma subsampling",
+    "bytes": 38999
+  },
+  {
+    "file": "paint-roughness.jpg",
+    "author": "ambientCG; processed mirror: itz019/tls-textures",
+    "license": "CC0-1.0",
+    "source": "https://github.com/itz019/tls-textures/blob/a6be37350995fe094b3ee94baffba8154fd86040/metal_rusty_paint_Roughness.jpg",
+    "licenseEvidence": "https://github.com/itz019/tls-textures/blob/a6be37350995fe094b3ee94baffba8154fd86040/README.md",
+    "originalSha256": "bd500e0fa0cae0d2b132d26ebdba9a14888c6f2bd5dc889adbb0ea991049e381",
+    "sha256": "5100cf9a36375baaa429e16fea8f58bd64099be0e4f3032d3383d5e54ccd69d4",
+    "processing": "Resized to 512x512; JPEG quality 90, no chroma subsampling",
+    "bytes": 106975
+  },
+  {
+    "file": "concrete-normal.jpg",
+    "author": "ambientCG; processed mirror: itz019/tls-textures",
+    "license": "CC0-1.0",
+    "source": "https://github.com/itz019/tls-textures/blob/a6be37350995fe094b3ee94baffba8154fd86040/sidewalk_concrete_NormalGL.jpg",
+    "licenseEvidence": "https://github.com/itz019/tls-textures/blob/a6be37350995fe094b3ee94baffba8154fd86040/README.md",
+    "originalSha256": "f2724cbe9213da50c464e234eda5eabfda872f0422df058f97a513110b67f2a7",
+    "sha256": "d3cc6df0f0a662ee4d2a3d0fe02b611529ee4f43bd900c633fcb591650adc28d",
+    "processing": "Resized to 512x512; JPEG quality 90, no chroma subsampling",
+    "bytes": 53459
+  }
+]

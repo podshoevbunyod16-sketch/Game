@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(sandstorm_core LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(ANDROID)
+    add_library(sandstorm_core SHARED collision.cpp protocol.cpp jni.cpp)
+    target_compile_options(sandstorm_core PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
+    # NDK 27 supports flexible-page-size linking for current Android devices.
+    target_link_options(sandstorm_core PRIVATE "-Wl,-z,max-page-size=16384")
+else()
+    add_executable(sandstorm_core_cli collision.cpp protocol.cpp cli.cpp)
+    target_compile_options(sandstorm_core_cli PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
+endif()

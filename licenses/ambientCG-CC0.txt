@@ -1,0 +1,10 @@
+PBR material maps: ambientCG, CC0 1.0 Universal.
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Mirror commit: a6be37350995fe094b3ee94baffba8154fd86040
+
+Pinned mirror license statement:
+# CC0 PBR textures for The Last Signal
+Source: ambientCG (https://ambientcg.com), CC0 1.0. Processed (AO baked into Color, brick tiled to square, wet asphalt variant).
+
+Local derivatives: resized JPEGs; see assets/materials/sources.json for provenance and SHA-256.
+These textures are surface maps, not photographs or models of particular vehicles.

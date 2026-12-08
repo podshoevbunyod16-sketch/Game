@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#1b1d15">
+<meta name="theme-color" content="#091523">
+<link rel="manifest" href="manifest.webmanifest">
 <title>ПЕСЧАНАЯ БУРЯ — тактическая RTS</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -55,6 +56,7 @@
       <button class="tab" data-tab="inf">ПЕХОТА</button>
       <button class="tab" data-tab="veh">ТЕХНИКА</button>
       <button class="tab" data-tab="air">АВИА</button>
+      <button class="tab" data-tab="tech">НИОКР</button>
     </div>
 
     <div class="build-grid" id="buildGrid"></div>
@@ -67,6 +69,8 @@
     <div class="sysbtns">
       <button id="btnPause" title="Пауза (P)">❚❚</button>
       <button id="btnSound" title="Звук (M)">SFX</button>
+      <button id="btnGraphics" title="Переключить настоящий 3D / совместимый 2D">3D</button>
+      <button id="btnMenu" title="В меню подготовки (при новом старте текущая партия будет заменена)">МЕНЮ</button>
       <button id="btnHelp" title="Справка (F1)">?</button>
     </div>
   </aside>
@@ -80,6 +84,26 @@
     <button id="tbBase">БАЗА</button>
   </div>
 
+  <div id="tacticalDock" aria-label="Управление отрядами">
+    <div class="dock-head"><span class="live-dot"></span><span id="doctrineLabel">ТАКТИЧЕСКИЙ КАНАЛ</span><span id="armyCount">0 / 70</span></div>
+    <div class="army-filters">
+      <button data-select="inf" title="Выделить боевую пехоту">ПЕХОТА <b>0</b></button>
+      <button data-select="tank" title="Выделить танки">ТАНКИ <b>0</b></button>
+      <button data-select="plane" title="Выделить самолёты">САМОЛЁТЫ <b>0</b></button>
+      <button data-select="heli" title="Выделить вертолёты">ВЕРТОЛЁТЫ <b>0</b></button>
+      <button data-select="hacker" title="Выделить хакеров">ХАКЕРЫ <b>0</b></button>
+    </div>
+    <div class="order-tools">
+      <button id="btnSelectMode" title="Рамка одним пальцем">▧ РАМКА</button>
+      <button id="btnCommandMode" title="Включить приказ для следующего тапа">➜ ПРИКАЗ</button>
+      <button id="btnArmyStop" title="Остановить только выделенных">■ СТОП</button>
+      <button id="btnInspect" title="Приблизить выбранную модель в 3D">ОСМОТР 3D</button>
+      <button id="btnClearSelection" title="Снять выделение">× СБРОС</button>
+    </div>
+    <button id="btnLighting" class="lighting-cycle" title="Переключить освещение 3D">ДНЕВНОЙ СВЕТ</button>
+    <div id="gestureHint">Двойной тап и протяжка — рамка · тап — выбор · «ПРИКАЗ» → точка</div>
+  </div>
+
   <!-- ── briefing screen ─────────────────────────────────── -->
   <div id="menu" class="screen">
     <div class="menu-inner">
@@ -89,31 +113,21 @@
         <div class="subtitle">ТАКТИЧЕСКАЯ КОМАНДНАЯ ИГРА · 100% ОФЛАЙН</div>
       </div>
 
-      <div class="brief">
-        <div class="brief-col">
-          <h3>БОЕВАЯ ЗАДАЧА</h3>
-          <p>Противник закрепился в северо-восточном секторе. Разверните базу, наладьте снабжение, соберите ударный кулак и сотрите все вражеские постройки с лица пустыни.</p>
-          <h3>ЭКОНОМИКА</h3>
-          <p>Харвестер возит ресурсы с месторождений на центр снабжения. Электростанции дают энергию: без неё производство замедлится, а башни станут стрелять реже.</p>
-          <h3>АРСЕНАЛ</h3>
-          <p>Арсенал открывает снайперов, ракетные танки, САУ и тяжёлые танки. Ремонтный цех восстанавливает технику рядом с собой.</p>
-        </div>
-        <div class="brief-col">
-          <h3>УПРАВЛЕНИЕ</h3>
-          <ul>
-            <li><b>ЛКМ</b> — выбор, рамка выделения, размещение</li>
-            <li><b>ПКМ</b> — движение / атака / точка сбора</li>
-            <li><b>WASD</b> или <b>стрелки</b> — камера, <b>колесо</b> — зум</li>
-            <li><b>1…6</b> — постройки, <b>Ctrl+A</b> — все войска</li>
-            <li><b>P</b> — пауза, <b>M</b> — звук, <b>F1</b> — справка</li>
-            <li>Мобильные: тап — выбор/приказ, свайп — камера, 2 пальца — зум</li>
-            <li>Выберите завод/казармы и тапните пустое место — там встанет флаг сбора</li>
-            <li>Телефон держите горизонтально — игра разворачивается на весь экран</li>
-            <li>Кнопка <b>«СТРОИТЬ»</b> внизу открывает панель: выберите здание и тапните по карте</li>
-          </ul>
-        </div>
+      <div class="ops-heading"><span>01 / КОМАНДОВАНИЕ</span><small>ВЫБЕРИТЕ СВОЮ ДОКТРИНУ</small></div>
+      <div id="generalCards" class="general-cards" role="group" aria-label="Выбор генерала"></div>
+      <div class="operation-config">
+        <label>02 / ПРОТИВНИК<select id="enemySelect" aria-label="Доктрина противника"></select><small id="enemyIntel"></small></label>
+        <label>03 / ТЕАТР ОПЕРАЦИИ<select id="mapSelect" aria-label="Карта"></select><small id="mapIntel"></small></label>
       </div>
+      <div class="ops-summary"><span>5 БАЗОВЫХ ТАНКОВ</span><span>8 ИССЛЕДОВАНИЙ</span><span>ХАКЕРЫ: 30 УРОВНЕЙ</span><span>ПОСТОЯННАЯ РАЗВЕДКА</span></div>
+      <p class="menu-tip">Развивайте базу и снабжение. Арсенал открывает новые машины, авиацию и НИОКР. Победа — уничтожение всех зданий врага. F1 — справка.</p>
 
+      <div class="graphics-config">
+        <label>04 / ГРАФИКА<select id="graphicsMode"><option value="high">3D · PBR-материалы и тени</option><option value="balanced">3D · экономичный (без теней)</option><option value="classic">2D · максимальная совместимость</option></select></label>
+        <label>НАКЛОН КАМЕРЫ <span id="cameraAngleValue">58°</span><input id="cameraAngle" type="range" min="38" max="78" value="58" aria-label="Наклон 3D-камеры"></label>
+        <label>ОСВЕЩЕНИЕ<select id="lightingMode"><option value="day">Дневной свет</option><option value="overcast">Облачная погода</option><option value="sunset">Тёплый закат</option></select></label>
+        <small id="graphicsStatus">Локальный 3D-рендер · без CDN</small>
+      </div>
       <div class="diff">
         <span>СЛОЖНОСТЬ</span>
         <button data-diff="easy">ЛЕГКО</button>
@@ -122,7 +136,8 @@
       </div>
 
       <button id="startBtn" class="bigbtn"><span>НАЧАТЬ ОПЕРАЦИЮ</span></button>
-      <div class="footnote">Вся графика, анимация и звук синтезируются в браузере. Интернет не нужен.</div>
+      <button id="showroomBtn" class="showroom-btn">ОТКРЫТЬ ПОЛИГОН 3D · ОСМОТР ТЕХНИКИ</button>
+      <div class="footnote">Объёмные модели · WebGL · локальные CC0-ресурсы · не фотореализм. <a href="licenses/Three-MIT.txt" target="_blank" rel="noopener" class="license-link">Three.js · MIT</a> <a href="licenses/Kenney-CC0.txt" target="_blank" rel="noopener" class="license-link">Kenney · CC0</a> <span id="offlineStatus">Офлайн-копия: подготовка…</span></div>
     </div>
   </div>
 
@@ -140,7 +155,7 @@
           <b>Двойной клик</b> — все юниты этого типа на экране<br>
           <b>ПКМ</b> — идти / атаковать / собирать<br>
           <b>ПКМ по заводу</b> — точка сбора (флаг)<br>
-          <b>Телефон:</b> выберите завод и тапните по пустому месту — появится флаг, куда поедут новые юниты. Кнопка «ТОЧКА СБОРА» делает то же самое.<br>
+          <b>Телефон:</b> тап — только выбор. «ПРИКАЗ» → точка — движение/атака. Двойной тап с протяжкой или «РАМКА» — выделение группы. Кнопки категорий не выбирают харвестеры.<br><b>Группы:</b> Ctrl+цифра — сохранить, Alt+цифра — вызвать.<br>Выберите завод и тапните по пустому месту — появится флаг, куда поедут новые юниты. Кнопка «ТОЧКА СБОРА» делает то же самое.<br>
           <b>1…6</b> — кнопки строительства<br>
           <b>Ctrl+A</b> — выделить всю армию<br>
           <b>P</b> — пауза, <b>M</b> — звук, <b>Esc</b> — отмена</p>
@@ -149,7 +164,7 @@
           <h3>БОЙ</h3>
           <p><b>Стрелки</b> и <b>пулемётчики</b> эффективны против пехоты, <b>РПГ</b>, <b>ракетные танки</b> и <b>танки</b> — против техники и строений. <b>Снайперы</b> бьют издалека, <b>САУ</b> накрывает площадь, а <b>тяжёлый танк</b> держит удар. Держите танки впереди пехоты, а РПГ и САУ — позади.<br><br>
           <b>Пулемётные вышки</b> дешёвы и косят пехоту, <b>турели</b> универсальны, <b>ракетные башни</b> бьют технику на дальней дистанции. <b>Арсенал</b> открывает продвинутую технику и <b>авиацию</b> — вертолёты и самолёты летают над препятствиями. <b>Ремонтный цех</b> лечит машины рядом. Электростанции питают производство — следите за индикатором энергии.<br><br>
-          <b>Хакер:</b> двойной клик или тап — меню. «Красть деньги» даёт доход, «Захватить здание» — выберите вражескую постройку и удерживайте хакера рядом 7 секунд. <b>Ядерная шахта</b> после зарядки бьёт по выбранной точке. <b>Туман войны</b> скрывает всё вне обзора ваших войск и запоминает разведанную местность.</p>
+          <b>Хакер:</b> двойной клик или тап — меню. «Красть деньги» даёт доход, «Захватить здание» — выберите вражескую постройку и удерживайте хакера рядом 7 секунд. <b>Ядерная шахта</b> после зарядки бьёт по выбранной точке. <b>Туман войны</b> навсегда открывает разведанные клетки до конца текущей партии.</p>
         </div>
       </div>
       <div class="help-foot">
@@ -164,9 +179,11 @@
       <h2>ХАКЕР</h2>
       <p class="hacker-sub" id="hackerMenuSub">Взлом сети. Выберите режим для этого юнита.</p>
       <div class="hacker-opts">
+        <button data-hack="upgrade" id="hackerUpgrade" class="hack-opt"><b>УЛУЧШИТЬ</b><span>Индивидуальная прокачка до 30 уровня</span></button>
+        <button data-hack="heist" id="hackerHeist" class="hack-opt"><b>ВЗЛОМ СЧЁТА</b><span>С 5 уровня · один раз на хакера · рядом с базой врага</span></button>
         <button data-hack="steal" class="hack-opt">
           <b>КРАСТЬ ДЕНЬГИ</b>
-          <span>Пассивный доход +$1,6/с. Рядом с вражескими зданиями — до +$5/с.</span>
+          <span>Доход каждые 5 секунд. Каждый уровень добавляет $50 за цикл и +20 м к дистанции взлома.</span>
         </button>
         <button data-hack="capture" class="hack-opt">
           <b>ЗАХВАТИТЬ ЗДАНИЕ</b>
@@ -205,10 +222,14 @@
 </div>
 
 <script src="js/core.js"></script>
+<script src="js/operations.js"></script>
 <script src="js/terrain.js"></script>
+<script src="js/native.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/render.js"></script>
+<script src="js/renderer3d.bundle.js"></script>
 <script src="js/main.js"></script>
+<script src="js/offline.js"></script>
 </body>
 </html>

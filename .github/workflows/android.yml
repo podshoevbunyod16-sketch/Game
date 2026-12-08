@@ -1,0 +1,47 @@
+name: Android APK and game checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Simulation and C++ parity
+        run: |
+          node tools/ci-run.mjs npm test
+          node tools/ci-run.mjs npm run test:native
+          node tools/ci-run.mjs npm run test:assets
+      - name: Stage self-contained offline payload
+        run: |
+          node tools/ci-run.mjs npm run build:android-assets
+          git diff --exit-code -- js/renderer3d.bundle.js js/renderer3d.bundle.js.LEGAL.txt
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK and NDK
+        run: node tools/ci-run.mjs "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Build installable debug APK
+        working-directory: android
+        run: node ../tools/ci-run.mjs ./gradlew :app:assembleDebug --no-daemon
+      - name: Verify package and signature
+        run: |
+          python3 tools/verify-apk.py
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sandstorm-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
