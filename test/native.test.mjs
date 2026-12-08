@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const dir=mkdtempSync(path.join(tmpdir(),'sandstorm-cpp-'));
 try{
   const output=path.join(dir,'collision');
-  const build=spawnSync(process.env.CXX||'g++',['-std=c++17','-O2','-Wall','-Wextra','-Werror','-Wpedantic','native/collision.cpp','native/protocol.cpp','native/cli.cpp','-o',output],{encoding:'utf8'});
+  const build=spawnSync(process.env.CXX||'g++',['-std=c++17','-O2','-ffp-contract=off','-Wall','-Wextra','-Werror','-Wpedantic','native/collision.cpp','native/protocol.cpp','native/cli.cpp','-o',output],{encoding:'utf8'});
   assert.equal(build.status,0,build.stderr);
   const reference=input=>{
     const a=structuredClone(input);
@@ -28,7 +28,7 @@ try{
   const run=spawnSync(output,[],{input:[...lines,...bad].join('\n')+'\n',encoding:'utf8',maxBuffer:8*1024*1024});
   assert.equal(run.status,0,run.stderr);
   const result=run.stdout.trimEnd().split('\n');
-  cases.forEach((a,i)=>{const actual=JSON.parse(result[i]),expected=reference(a);assert.equal(actual.length,expected.length);actual.forEach((p,j)=>p.forEach((v,k)=>assert(Math.abs(v-expected[j][k])<1e-9,`C++/JS parity case ${i}`)));});
+  cases.forEach((a,i)=>{const actual=JSON.parse(result[i]),expected=reference(a);assert.equal(actual.length,expected.length);actual.forEach((p,j)=>p.forEach((v,k)=>assert(Math.abs(v-expected[j][k])<1e-9,`C++/JS parity case ${i}, unit ${j}, coordinate ${k}: delta=${Math.abs(v-expected[j][k])}, C++=${v}, JS=${expected[j][k]}`)));});
   for(let i=0;i<bad.length;i++)assert.equal(result[cases.length+i]||'','','malformed native input rejected');
   const source=readFileSync('js/native.js','utf8');
   const units=()=>Array.from({length:32},(_,i)=>({x:100+i,y:100,r:10,def:{flying:false}}));
