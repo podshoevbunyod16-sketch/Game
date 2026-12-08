@@ -85,7 +85,7 @@
   </div>
 
   <div id="tacticalDock" aria-label="Управление отрядами">
-    <div class="dock-head"><span class="live-dot"></span><span id="doctrineLabel">ТАКТИЧЕСКИЙ КАНАЛ</span><span id="armyCount">0 / 70</span></div>
+    <div class="dock-head"><span class="live-dot"></span><span id="doctrineLabel">ТАКТИЧЕСКИЙ КАНАЛ</span><span id="armyCount">0 / 70</span><button id="btnDockToggle" aria-expanded="true" aria-controls="tacticalDock" title="Свернуть или открыть управление отрядами">ОТРЯДЫ ▾</button></div>
     <div class="army-filters">
       <button data-select="inf" title="Выделить боевую пехоту">ПЕХОТА <b>0</b></button>
       <button data-select="tank" title="Выделить танки">ТАНКИ <b>0</b></button>
@@ -95,13 +95,13 @@
     </div>
     <div class="order-tools">
       <button id="btnSelectMode" title="Рамка одним пальцем">▧ РАМКА</button>
-      <button id="btnCommandMode" title="Включить приказ для следующего тапа">➜ ПРИКАЗ</button>
+      <button id="btnCommandMode" title="Приказы доступны обычным тапом по земле или врагу">➜ ПРИКАЗ</button>
       <button id="btnArmyStop" title="Остановить только выделенных">■ СТОП</button>
       <button id="btnInspect" title="Приблизить выбранную модель в 3D">ОСМОТР 3D</button>
       <button id="btnClearSelection" title="Снять выделение">× СБРОС</button>
     </div>
     <button id="btnLighting" class="lighting-cycle" title="Переключить освещение 3D">ДНЕВНОЙ СВЕТ</button>
-    <div id="gestureHint">Двойной тап и протяжка — рамка · тап — выбор · «ПРИКАЗ» → точка</div>
+    <div id="gestureHint">Тап по своему — выбор · по земле/врагу — приказ · двойной тап с протяжкой — рамка</div>
   </div>
 
   <!-- ── briefing screen ─────────────────────────────────── -->
@@ -155,7 +155,7 @@
           <b>Двойной клик</b> — все юниты этого типа на экране<br>
           <b>ПКМ</b> — идти / атаковать / собирать<br>
           <b>ПКМ по заводу</b> — точка сбора (флаг)<br>
-          <b>Телефон:</b> тап — только выбор. «ПРИКАЗ» → точка — движение/атака. Двойной тап с протяжкой или «РАМКА» — выделение группы. Кнопки категорий не выбирают харвестеры.<br><b>Группы:</b> Ctrl+цифра — сохранить, Alt+цифра — вызвать.<br>Выберите завод и тапните по пустому месту — появится флаг, куда поедут новые юниты. Кнопка «ТОЧКА СБОРА» делает то же самое.<br>
+          <b>Телефон:</b> тап по своему — выбор; затем тап по земле/врагу — движение/атака без дополнительных кнопок. «ОТРЯДЫ» открывает свёрнутую панель. Двойной тап с протяжкой или «РАМКА» — выделение группы. Кнопки категорий не выбирают харвестеры.<br><b>Группы:</b> Ctrl+цифра — сохранить, Alt+цифра — вызвать.<br>Выберите завод и тапните по пустому месту — появится флаг, куда поедут новые юниты. Кнопка «ТОЧКА СБОРА» делает то же самое.<br>
           <b>1…6</b> — кнопки строительства<br>
           <b>Ctrl+A</b> — выделить всю армию<br>
           <b>P</b> — пауза, <b>M</b> — звук, <b>Esc</b> — отмена</p>

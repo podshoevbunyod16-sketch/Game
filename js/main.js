@@ -163,6 +163,7 @@ function startGame(diff) {
   G.nukeStrikes = []; G.nukeClouds = [];
   if (G.fog) G.fog.fill(0);
   if (G.fogSeen) G.fogSeen.fill(0);
+  G.fogSeenVersion = (G.fogSeenVersion || 0) + 1;
   G.uid = 1; G.shake = 0;
   G.sides.player = { power: 0, supply: 0, demand: 0, lowPower: false, cap: MAX_UNITS };
   G.sides.enemy = { power: 0, supply: 0, demand: 0, lowPower: false, cap: (DIFF[diff] && DIFF[diff].cap) || MAX_UNITS };
@@ -1120,7 +1121,7 @@ function tapAction(wx, wy) {
   }
 
   const units = sel.filter(e => e.kind === 'unit');
-  if (units.length && G.touchCommand) {
+  if (units.length) {
     if (enemy || pile || (!own)) {
       commandMove(wx, wy, false);
       G.touchCommand = false;
@@ -1368,7 +1369,7 @@ function loop(now) {
     }
     renderFrame();
     drawSelectionBox();
-    if (now - ui.miniT > 120) { ui.miniT = now; drawMinimap(); }
+    if (now - ui.miniT > 120) { ui.miniT = now; if (!$('app').classList.contains('sidebar-hidden')) drawMinimap(); }
     if (now - ui.hudT * 1000 > 100) updateHUD();
     if (now - (ui.buildT || 0) > 250) { ui.buildT = now; updateBuildButtons(); }
   }

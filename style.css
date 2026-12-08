@@ -545,3 +545,23 @@ h1 span{-webkit-text-stroke:0;background:none;filter:none;color:#7ee2ed}
 .order-tools #btnInspect{color:#b8daef}
 @media(max-height:560px){.lighting-cycle{position:absolute;right:9px;top:3px;margin:0;padding:4px 5px;font-size:6px}.dock-head #armyCount{margin-right:85px}}
 @media(max-width:600px){.order-tools button{font-size:7px}}
+
+/* The tactical dock must never cover half the battlefield on a phone. */
+#btnDockToggle{margin-left:8px;padding:5px 8px;min-height:30px;border:1px solid #41687e;border-radius:5px;background:#122d3e;color:#b9edf3;font:600 10px var(--mono);cursor:pointer;white-space:nowrap;pointer-events:auto}
+#tacticalDock{backdrop-filter:none}
+#tacticalDock.dock-collapsed{width:auto!important;max-width:calc(100% - 70px);padding:2px 5px;background:#102638df;box-shadow:none}
+#tacticalDock.dock-collapsed .dock-head{margin:0}
+#tacticalDock.dock-collapsed #doctrineLabel,#tacticalDock.dock-collapsed .live-dot,
+#tacticalDock.dock-collapsed .army-filters,#tacticalDock.dock-collapsed .order-tools,
+#tacticalDock.dock-collapsed #gestureHint,#tacticalDock.dock-collapsed #btnLighting{display:none}
+#tacticalDock.dock-collapsed #armyCount{margin-left:4px}
+@media(pointer:coarse),(max-height:560px){
+  #tacticalDock:not(.dock-collapsed){width:min(440px,calc(100% - 60px))!important;padding:5px 7px}
+  #tacticalDock .dock-head{margin-bottom:4px}
+  #tacticalDock #doctrineLabel{display:none}
+  #tacticalDock .army-filters button{padding:5px 3px;gap:2px;font-size:8px}
+  #tacticalDock .army-filters b{font-size:12px}
+  #tacticalDock .order-tools{margin-top:4px;gap:4px}
+  #tacticalDock .order-tools button{padding:7px 2px;font-size:8px}
+  #tacticalDock #gestureHint,#tacticalDock #btnLighting{display:none}
+}

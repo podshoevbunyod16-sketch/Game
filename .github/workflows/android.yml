@@ -45,3 +45,25 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser checks
+        run: |
+          export CHROMIUM_EXECUTABLE_PATH="$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+          python3 -m http.server 8000 --bind 0.0.0.0 >/tmp/game-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          node tools/ci-run.mjs npm run test:browser
+          node tools/ci-run.mjs npm run test:3d
+          node tools/ci-run.mjs npm run test:3d:mobile
+          node tools/ci-run.mjs npm run test:regressions

@@ -24,8 +24,9 @@ const {chromium}=require('playwright');
     const touch=(type,px,py)=>cdp.send('Input.dispatchTouchEvent',{type,timestamp:inputTime+=.045,touchPoints:type==='touchEnd'?[]:[{x:px,y:py,id:7}]});
     await touch('touchStart',x,y);await touch('touchEnd',x,y);await touch('touchStart',x,y);await touch('touchMove',x2,y2);await touch('touchEnd',x2,y2);
     assert.equal(await page.evaluate(()=>G.selection.length),2,'mobile double-tap frame selects projected 3D soldiers');
-    await page.click('#btnCommandMode');await page.locator('#view').tap({position:{x:650,y:180}});
-    assert.equal(await page.evaluate(()=>G.touchCommand),false,'3D touch command commits once');
+    await page.locator('#view').tap({position:{x:650,y:180}});
+    assert.equal(await page.evaluate(()=>G.touchCommand),false,'ordinary touch commits without command-mode button');
+    assert(await page.evaluate(()=>playerSelection().filter(e=>e.kind==='unit').every(u=>u.order.kind==='move')), 'selected units receive normal ground-tap movement');
     const lost=await page.evaluate(()=>{const gl=document.getElementById('world3d').getContext('webgl2');const ext=gl.getExtension('WEBGL_lose_context');if(!ext)return false;ext.loseContext();return true;});
     if(lost){await page.waitForFunction(()=>!RTS3D.active&&RTS3D.contextLost);assert.equal(await page.locator('#world3d').evaluate(el=>el.style.display),'none','context loss falls back without losing the simulation');}
     await context.close();

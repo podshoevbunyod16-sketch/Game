@@ -77,11 +77,25 @@ __assert(Object.keys(G.research.player).length === 8, 'all eight bonus technolog
 
 // Electric tower and mobile shock weapon apply damage and timed movement/fire suppression.
 const tesla = spawnBuilding('shock_tower', 'player', 1200, 300);
-const victim = spawnUnit('tank', 'enemy', 1410, 360);
+const victim = spawnUnit('heavy_tank', 'enemy', 1410, 360);
 issueMove([victim], 1650, 360);
 const hp0 = victim.hp;
 fireWeapon(tesla, victim);
 __assert(victim.hp < hp0 && victim.stunned > 0 && G.shockArcs.length > 0, 'electric tower damages and stuns');
+// Exercise the REAL automatic-building path, not only a direct fireWeapon call.
+tesla.cooldown = 0; tesla.aimId = victim.id;
+tesla.turret = Math.atan2(victim.y-tesla.cy,victim.x-tesla.cx);
+const automaticHP = victim.hp, automaticArcs = G.shockArcs.length;
+updateBuildings(.01);
+__assert(victim.hp < automaticHP && G.shockArcs.length > automaticArcs, 'automatic Tesla fire uses damage and electric arc');
+__assert(!G.projectiles.some(p => p.shooter === tesla.id), 'Tesla never emits a ballistic projectile');
+const rail = spawnUnit('rail_tank','player',victim.x-130,victim.y);
+const railHP=victim.hp;fireWeapon(rail,victim);
+__assert(victim.hp < railHP && G.shockArcs.some(a=>a.kind==='rail'), 'railgun has an instant dedicated beam');
+const flame=spawnUnit('flame_tank','player',victim.x-100,victim.y);
+fireWeapon(flame,victim);
+__assert(G.projectiles.some(p=>p.shooter===flame.id&&p.kind==='flame'&&p.weapon==='shell'), 'flame tank has a dedicated flame projectile and valid armor damage');
+
 const vx = victim.x, vy = victim.y;
 updateUnit(victim, 0.1);
 __assert(victim.x === vx && victim.y === vy, 'stun freezes movement');
@@ -120,7 +134,8 @@ selectCategory('inf'); __assert(G.selection.includes(rifle.id) && !G.selection.i
 selectCategory('heli'); __assert(G.selection.length === 1 && G.selection[0] === helicopter.id, 'heli filter excludes planes');
 selectCategory('plane'); __assert(G.selection.length === 1 && G.selection[0] === airplane.id, 'plane filter excludes helicopters');
 setSelection([rifle.id]); const oldOrder = rifle.order;
-tapAction(1600, 2200); __assert(rifle.order === oldOrder, 'ordinary tap on ground never orders movement');
+tapAction(1600, 2200); __assert(rifle.order !== oldOrder && rifle.order.kind === 'move' && G.selection.includes(rifle.id), 'ordinary ground tap orders movement and preserves selection');
+stopUnits([rifle]);
 setSelection([rifle.id]); G.touchCommand = true; const otherOrder = mgUnit.order;
 tapAction(1600, 2200);
 __assert(rifle.order.kind === 'move' && mgUnit.order === otherOrder && !G.touchCommand, 'explicit command moves only selected unit and exits mode');
@@ -128,6 +143,12 @@ stopUnits([rifle]);
 // No spontaneous pursuit by stationary player soldiers.
 const target = spawnUnit('rifle', 'enemy', rifle.x + UNIT_DEFS.rifle.range + 25, rifle.y);
 updateUnit(rifle, 0.1); __assert(rifle.order.kind === 'idle', 'idle player unit does not auto-chase');
+tapAction(target.x,target.y);
+__assert(rifle.order.kind==='attack' && rifle.order.targetId===target.id, 'tap on enemy attacks without command-mode button');
+tapAction(mgUnit.x,mgUnit.y);
+__assert(G.selection.includes(mgUnit.id) && !G.selection.includes(rifle.id), 'tap own unit switches selection instead of ordering');
+stopUnits([rifle,mgUnit]);setSelection([]);
+
 
 // Real pointer handlers: double-tap-drag selects, slow swipe pans, pinch never moves troops.
 const cv = G.canvas;

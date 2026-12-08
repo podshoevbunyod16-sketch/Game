@@ -1699,17 +1699,23 @@ function drawPlane(u) {
 function drawProjectiles() {
   for (const a of G.shockArcs) {
     const ctx = CTX; ctx.save(); ctx.globalAlpha = Math.min(1, a.life / 0.08);
-    ctx.shadowColor = '#68dcff'; ctx.shadowBlur = G.quality > 0.6 ? 14 : 0;
+    ctx.shadowColor = a.kind === 'rail' ? '#d6a0ff' : '#68dcff'; ctx.shadowBlur = G.quality > 0.6 ? 14 : 0;
     for (const [width, color] of [[5, 'rgba(57,158,255,.5)'], [2, '#d5ffff']]) {
       ctx.lineWidth = width; ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(a.x, a.y);
-      for (let i = 1; i < 8; i++) { const t = i / 8; ctx.lineTo(lerp(a.x, a.tx, t) + Math.sin(i * 9 + G.time * 40) * 9, lerp(a.y, a.ty, t) + Math.cos(i * 7 + G.time * 30) * 9); }
+      for (let i = 1; i < 8; i++) { const t = i / 8; ctx.lineTo(lerp(a.x, a.tx, t) + Math.sin(i * 9 + G.time * 40) * (a.kind === 'rail' ? 0 : 9), lerp(a.y, a.ty, t) + Math.cos(i * 7 + G.time * 30) * (a.kind === 'rail' ? 0 : 9)); }
       ctx.lineTo(a.tx, a.ty); ctx.stroke();
     }
     ctx.restore();
   }
   const ctx = CTX;
   for (const p of G.projectiles) {
-    if (p.kind === 'bullet') {
+    if (p.kind === 'flame') {
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      const radius=8+Math.sin(G.time*40+p.x)*2;
+      const flame=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);
+      flame.addColorStop(0,'#fff2a0');flame.addColorStop(.4,'#ff9c25');flame.addColorStop(1,'rgba(255,65,10,0)');
+      ctx.fillStyle=flame;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,TAU);ctx.fill();ctx.restore();
+    } else if (p.kind === 'bullet') {
       // трассер: яркое ядро + тёплый ореол + светящийся носик
       const len = clamp(10 + (p.speed || 2100) * 0.012, 16, 40);
       const cos = Math.cos(p.angle), sin = Math.sin(p.angle);

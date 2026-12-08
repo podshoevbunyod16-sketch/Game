@@ -88,6 +88,7 @@ function canPlace(type, x, y) {
 
 /* ── туман войны ─────────────────────────────────────────── */
 function updateFog() {
+  let changed = false;
   G.fog.set(G.fogSeen); // разведка сохраняется до конца партии
   for (const e of G.entities) {
     if (e.dead || e.side !== 'player') continue;
@@ -105,11 +106,13 @@ function updateFog() {
         const wx = c * TILE + TILE / 2;
         if (dist2(wx, wy, cx, cy) <= rad * rad) {
           const i = r * COLS + c;
+          if (!G.fogSeen[i]) changed = true;
           G.fog[i] = 1; G.fogSeen[i] = 1;
         }
       }
     }
   }
+  if (changed) G.fogSeenVersion = (G.fogSeenVersion || 0) + 1;
 }
 
 /* ── A* ──────────────────────────────────────────────────── */
