@@ -13,7 +13,7 @@
     "test:assets": "node tools/check-assets.mjs",
     "test:3d:mobile": "node test/graphics3d-mobile.cjs",
     "test:native": "node test/native.test.mjs",
-    "build:android-assets": "npm run build:3d && node tools/build-android-assets.mjs",
+    "build:android-assets": "node tools/build-android-assets.mjs",
     "test:regressions": "node test/regressions.cjs"
   },
   "devDependencies": {
