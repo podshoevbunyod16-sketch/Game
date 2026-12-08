@@ -19,12 +19,12 @@ jobs:
       - run: npm ci
       - name: Simulation and C++ parity
         run: |
-          npm test
-          npm run test:native
-          npm run test:assets
+          node tools/ci-run.mjs npm test
+          node tools/ci-run.mjs npm run test:native
+          node tools/ci-run.mjs npm run test:assets
       - name: Stage self-contained offline payload
         run: |
-          npm run build:android-assets
+          node tools/ci-run.mjs npm run build:android-assets
           git diff --exit-code -- js/renderer3d.bundle.js js/renderer3d.bundle.js.LEGAL.txt
       - uses: actions/setup-java@v4
         with:
@@ -35,7 +35,7 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Build installable debug APK
         working-directory: android
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: node ../tools/ci-run.mjs ./gradlew :app:assembleDebug --no-daemon
       - name: Verify package and signature
         run: |
           python3 tools/verify-apk.py
