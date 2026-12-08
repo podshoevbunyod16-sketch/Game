@@ -64,7 +64,9 @@ const baseURL = process.env.RTS_URL || 'http://localhost:8000';
       setSelection([]); ui.lastTouchDown = null;
     });
     const cdp = await mobile.newCDPSession(phone);
-    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 99 }] });
+    // Test gesture timing, not host-runner speed between CDP requests.
+    let inputTime = Date.now() / 1000;
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: inputTime += .045, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 99 }] });
     await touch('touchStart', 350, 100); await touch('touchEnd', 350, 100);
     await touch('touchStart', 350, 100); await touch('touchMove', 480, 220);
     await touch('touchEnd', 480, 220);
