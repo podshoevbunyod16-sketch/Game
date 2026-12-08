@@ -23,8 +23,8 @@ Object.assign(UNIT_DEFS, {
   light_tank: { ...tankBase, name: '«Рысь» · лёгкий танк', cost: 580, time: 8, hp: 350, speed: 94, range: 240, dmg: 38, rof: 1.25, radius: 17, silhouette: 'light', desc: 'Быстрые фланговые атаки · лёгкая броня' },
   siege_tank: { ...tankBase, name: '«Копьё» · осадный танк', cost: 1050, time: 14, hp: 460, speed: 45, range: 410, dmg: 90, rof: 3.4, barrel: 42, silhouette: 'siege', desc: 'Дальняя пушка · уязвим в ближнем бою' },
   aa_tank: { ...tankBase, name: '«Страж» · зенитный танк', cost: 850, time: 11, hp: 500, speed: 69, range: 350, dmg: 18, rof: 0.28, proj: 'bullet', splash: 0, antiAir: true, silhouette: 'aa', desc: 'Скорострельная спарка · приоритет авиации' },
-  flame_tank: { ...tankBase, name: '«Вулкан» · штурмовой танк', cost: 950, time: 13, hp: 800, speed: 49, range: 175, dmg: 42, rof: 0.8, splash: 68, silhouette: 'flame', desc: 'Ближний бой · термобарический урон по площади' },
-  rail_tank: { ...tankBase, name: '«Горизонт» · рельсотрон', cost: 2100, time: 22, hp: 780, speed: 51, range: 470, dmg: 160, rof: 3.8, req: 'armory', tech: 'weapons', barrel: 46, silhouette: 'rail', desc: 'Прототип · арсенал + исследование «Умные боеприпасы»' },
+  flame_tank: { ...tankBase, name: '«Вулкан» · штурмовой танк', cost: 950, time: 13, hp: 800, speed: 49, range: 175, dmg: 42, rof: 0.8, splash: 68, proj: 'flame', silhouette: 'flame', desc: 'Ближний бой · термобарический урон по площади' },
+  rail_tank: { ...tankBase, name: '«Горизонт» · рельсотрон', cost: 2100, time: 22, hp: 780, speed: 51, range: 470, dmg: 160, rof: 3.8, req: 'armory', tech: 'weapons', barrel: 46, proj: 'rail', silhouette: 'rail', desc: 'Прототип · арсенал + исследование «Умные боеприпасы»' },
   shock_tank: { ...tankBase, name: '«Разряд» · ЭМИ-танк', cost: 1750, time: 19, hp: 680, speed: 57, range: 290, dmg: 62, rof: 2.8, shock: 1.3, req: 'armory', silhouette: 'shock', desc: 'Электрическая дуга · оглушение цели на 1,3 с' }
 });
 BUILD_DEFS.shock_tower = {
@@ -179,6 +179,14 @@ function bindOperationsUI() {
   $('mapSelect').value = G.map; $('mapIntel').textContent = MAPS[G.map].desc;
   $('mapSelect').addEventListener('change', e => { G.map = e.target.value; $('mapIntel').textContent = MAPS[G.map].desc; });
   document.querySelectorAll('[data-select]').forEach(b => b.addEventListener('click', () => selectCategory(b.dataset.select)));
+  const dock = $('tacticalDock'), toggle = $('btnDockToggle');
+  const setDockCollapsed = collapsed => {
+    dock.classList.toggle('dock-collapsed', collapsed);
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.textContent = collapsed ? 'ОТРЯДЫ ▴' : 'СВЕРНУТЬ ▾';
+  };
+  setDockCollapsed(!!window.matchMedia?.('(pointer: coarse), (max-height: 560px)').matches);
+  toggle.addEventListener('click', () => setDockCollapsed(!dock.classList.contains('dock-collapsed')));
   $('btnSelectMode').addEventListener('click', () => { G.touchSelect = !G.touchSelect; G.touchCommand = false; updateTacticalHUD(); });
   $('btnCommandMode').addEventListener('click', () => {
     if (!playerSelection().some(e => e.kind === 'unit')) { notify('Сначала выберите отряд', 'warn'); return; }
@@ -194,7 +202,7 @@ function updateTacticalHUD() {
   $('btnCommandMode').classList.toggle('active', G.touchCommand);
   $('btnSelectMode').setAttribute('aria-pressed', String(G.touchSelect));
   $('btnCommandMode').setAttribute('aria-pressed', String(G.touchCommand));
-  $('gestureHint').textContent = G.touchCommand ? 'ПРИКАЗ АКТИВЕН · тапните точку или врага · двигается только выделенный отряд' : G.touchSelect ? 'РАМКА АКТИВНА · протяните пальцем вокруг нужных юнитов' : 'Двойной тап и протяжка — рамка · тап — выбор · «ПРИКАЗ» → точка';
+  $('gestureHint').textContent = G.touchCommand ? 'ПРИКАЗ АКТИВЕН · тапните точку или врага · двигается только выделенный отряд' : G.touchSelect ? 'РАМКА АКТИВНА · протяните пальцем вокруг нужных юнитов' : 'Тап по своему — выбор · по земле/врагу — приказ · двойной тап с протяжкой — рамка';
   document.querySelectorAll('[data-select]').forEach(b => {
     const cat = b.dataset.select;
     const matches = u => cat === 'tank' ? u.def.tankClass : cat === 'inf' ? u.def.cat === 'inf' && u.type !== 'hacker' : u.type === cat;

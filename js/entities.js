@@ -342,19 +342,20 @@ function spawnProjectile(shooter, target, wx, wy, weaponType) {
   let kind = 'bullet';
   if (shooter.kind === 'building') kind = shooter.def.weapon.proj || 'shell';
   else if (shooter.def.proj) kind = shooter.def.proj;
-  const speed = kind === 'bullet' ? 2100 : kind === 'rocket' ? 420 : 760;
+  const speed = kind === 'bullet' ? 2100 : kind === 'rocket' ? 420 : kind === 'flame' ? 360 : 760;
   const defDmg = shooter.kind === 'building' ? shooter.def.weapon.dmg : shooter.def.dmg;
   const splash = shooter.kind === 'building' ? (shooter.def.weapon.splash || 0) : (shooter.def.splash || 0);
   const armorType = shooter.kind === 'building'
     ? (kind === 'bullet' ? 'bullet' : kind === 'rocket' ? 'rocket' : 'turret')
-    : (kind === 'bullet' ? 'bullet' : kind);
+    : (kind === 'flame' ? 'shell' : kind);
   const origin3d = { x: wx, y: wy, z: shooter.kind === 'building' ? 38 : (shooter.def.alt || 0) + 24 };
   if (shooter.kind === 'unit' && shooter.def.flying) wy -= shooter.def.alt || 0;
   const tLift = target.kind === 'unit' && target.def.flying ? (target.def.alt || 0) : 0;
   G.projectiles.push({
     origin3d, distance3d: Math.max(1, dist(wx, wy, entCX(target), entCY(target) - tLift)),
+    visual: shooter.type === 'artillery' ? 'artillery' : shooter.type === 'plane' ? 'bomb' : kind,
     kind, side: shooter.side, x: wx, y: wy, px: wx, py: wy,
-    tx: target.x, ty: target.y - tLift, targetId: target.id,
+    tx: entCX(target), ty: entCY(target) - tLift, targetId: target.id,
     speed, dmg: defDmg, splash, life: 3,
     weapon: armorType,
     angle: 0, trail: 0, shooter: shooter.id
@@ -371,6 +372,7 @@ function impactProjectile(p) {
     }
   } else {
     const big = p.kind === 'rocket' ? 1.15 : 0.8;
+    if (p.kind === 'flame') sparks(p.x, p.y, 14, '#ff8b32');
     boom(p.x, p.y, big * (p.splash ? 1.1 : 0.8), 'shell');
     if (target && !target.dead) damage(target, p.dmg, byId(p.shooter), p.weapon);
     if (p.splash) {
@@ -386,6 +388,7 @@ function impactProjectile(p) {
 
 /* ── пути и приказы ──────────────────────────────────────── */
 function setUnitPath(u, x, y, pad) {
+  u.stuck = 0; u.lastX = u.x; u.lastY = u.y;
   if (u.def.flying) {
     u.path = [{ x: clamp(x, 20, WORLD_W - 20), y: clamp(y, 20, WORLD_H - 20) }];
     u.pathI = 0;
@@ -523,6 +526,12 @@ function fireWeapon(u, target) {
     sfxAt('hit', mx, my);
     return;
   }
+  if (weapon.proj === 'rail') {
+    damage(target, weapon.dmg, u, 'shell');
+    G.shockArcs.push({ kind: 'rail', x: mx, y: my, tx: entCX(target), ty: entCY(target)-(target.def.alt||0), worldTY: entCY(target), sourceZ: 29, targetZ: (target.def.alt||0)+16, life: .16 });
+    sparks(entCX(target), entCY(target), 10, '#ddbbff');
+    sfxAt('cannon', mx, my); return;
+  }
   spawnProjectile(u, target, mx, my);
   const projType = u.kind === 'building' ? (u.def.weapon.proj || 'shell') : (u.def.proj || 'shell');
   if (projType === 'bullet') {
@@ -553,7 +562,7 @@ function stopUnits(list) {
   for (const u of list) {
     if (u.kind !== 'unit') continue;
     u.order = { kind: 'idle' };
-    u.path = null; u.pathI = 0; u.targetId = 0; u.moving = false;
+    u.path = null; u.pathI = 0; u.targetId = 0; u.moving = false; u.stuck = 0; u.lastX = u.x; u.lastY = u.y;
   }
   Sound.fx('ui');
 }
@@ -759,7 +768,7 @@ function updateBuildings(dt) {
     if (b.def.weapon) {
       b.cooldown -= dt;
       let target = b.aimId ? byId(b.aimId) : null;
-      if (!target || target.dead) {
+      if (!target || target.dead || rangeTo(b, target) > b.def.weapon.range) {
         target = null;
         let best = Infinity;
         for (const e of G.entities) {
@@ -773,11 +782,7 @@ function updateBuildings(dt) {
         const ang = Math.atan2(entCY(target) - b.cy, entCX(target) - b.cx);
         b.turret = angleLerp(b.turret, ang, clamp(dt * 4, 0, 1));
         if (Math.abs(angDiff(b.turret, ang)) < 0.3 && b.cooldown <= 0) {
-          b.cooldown = b.def.weapon.rof * (G.sides[b.side].lowPower ? 1.7 : 1);
-          b.muzzle = 0.08;
-          spawnProjectile(b, target, b.cx + Math.cos(b.turret) * b.w * 0.3, b.cy + Math.sin(b.turret) * b.w * 0.3);
-          const wp = b.def.weapon.proj || 'shell';
-          sfxAt(wp === 'bullet' ? 'rifle' : wp === 'rocket' ? 'rocket' : 'cannon', b.cx, b.cy);
+          fireWeapon(b, target);
         }
       }
       if (b.muzzle) b.muzzle = Math.max(0, b.muzzle - dt);

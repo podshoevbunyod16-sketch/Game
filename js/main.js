@@ -163,6 +163,7 @@ function startGame(diff) {
   G.nukeStrikes = []; G.nukeClouds = [];
   if (G.fog) G.fog.fill(0);
   if (G.fogSeen) G.fogSeen.fill(0);
+  G.fogSeenVersion = (G.fogSeenVersion || 0) + 1;
   G.uid = 1; G.shake = 0;
   G.sides.player = { power: 0, supply: 0, demand: 0, lowPower: false, cap: MAX_UNITS };
   G.sides.enemy = { power: 0, supply: 0, demand: 0, lowPower: false, cap: (DIFF[diff] && DIFF[diff].cap) || MAX_UNITS };
@@ -948,8 +949,11 @@ function bindInputs() {
     }
 
     if (G.drag.touch && G.drag.mode === 'pan') {
-      const dx = sx - G.drag.lx, dy = sy - G.drag.ly;
-      if (dist(sx, sy, G.drag.sx, G.drag.sy) > 8) G.drag.moved = true;
+      // Finger jitter during a tap must not nudge the camera before issuing an order.
+      if (!G.drag.moved && dist(sx, sy, G.drag.sx, G.drag.sy) <= 8) return;
+      const dx = sx - (G.drag.moved ? G.drag.lx : G.drag.sx);
+      const dy = sy - (G.drag.moved ? G.drag.ly : G.drag.sy);
+      G.drag.moved = true;
       G.cam.x -= dx / G.cam.zoom;
       G.cam.y -= dy / (G.cam.zoom * verticalCameraScale());
       G.drag.lx = sx; G.drag.ly = sy;
@@ -1007,11 +1011,13 @@ function bindInputs() {
     }
   });
 
-  canvas.addEventListener('pointercancel', e => {
+  const cancelPointer = e => {
     ui.ptrs.delete(e.pointerId);
     if (ui.ptrs.size < 2) G.pinch = null;
     G.drag = null; G.dragBox = null;
-  });
+  };
+  canvas.addEventListener('pointercancel', cancelPointer);
+  canvas.addEventListener('lostpointercapture', cancelPointer);
   canvas.addEventListener('pointerleave', () => { G.mouse.inside = false; G.hoverId = 0; });
 
   canvas.addEventListener('wheel', e => {
@@ -1120,7 +1126,7 @@ function tapAction(wx, wy) {
   }
 
   const units = sel.filter(e => e.kind === 'unit');
-  if (units.length && G.touchCommand) {
+  if (units.length) {
     if (enemy || pile || (!own)) {
       commandMove(wx, wy, false);
       G.touchCommand = false;
@@ -1368,7 +1374,7 @@ function loop(now) {
     }
     renderFrame();
     drawSelectionBox();
-    if (now - ui.miniT > 120) { ui.miniT = now; drawMinimap(); }
+    if (now - ui.miniT > 120) { ui.miniT = now; if (!$('app').classList.contains('sidebar-hidden')) drawMinimap(); }
     if (now - ui.hudT * 1000 > 100) updateHUD();
     if (now - (ui.buildT || 0) > 250) { ui.buildT = now; updateBuildButtons(); }
   }

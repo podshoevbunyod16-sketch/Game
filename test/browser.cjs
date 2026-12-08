@@ -43,6 +43,8 @@ const baseURL = process.env.RTS_URL || 'http://localhost:8000';
     await phone.waitForFunction(() => G.running);
     const dock = await phone.locator('#tacticalDock').boundingBox();
     assert(dock.x >= 0 && dock.y >= 0 && dock.x + dock.width <= 844 && dock.y + dock.height <= 390, 'mobile dock fits viewport');
+    assert(dock.height < 45 && dock.width < 240, 'mobile dock starts compact, not a battlefield-blocking panel');
+    await phone.click('#btnDockToggle');
     await phone.click('[data-select="inf"]'); await phone.click('#btnCommandMode');
     // Explicitly choose clear ground, not an own building under the camera centre.
     const clickPoint = await phone.evaluate(() => {
@@ -62,7 +64,9 @@ const baseURL = process.env.RTS_URL || 'http://localhost:8000';
       setSelection([]); ui.lastTouchDown = null;
     });
     const cdp = await mobile.newCDPSession(phone);
-    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 99 }] });
+    // Test gesture timing, not host-runner speed between CDP requests.
+    let inputTime = Date.now() / 1000;
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: inputTime += .045, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 99 }] });
     await touch('touchStart', 350, 100); await touch('touchEnd', 350, 100);
     await touch('touchStart', 350, 100); await touch('touchMove', 480, 220);
     await touch('touchEnd', 480, 220);
