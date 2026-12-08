@@ -452,6 +452,7 @@ function drawBuilding(b) {
       }
       case 'turret':
       case 'gun_tower':
+      case 'shock_tower':
       case 'rocket_tower': {
         const ccx = bx + bw / 2, ccy = by + bh / 2;
         const isGun = b.type === 'gun_tower';
@@ -691,7 +692,16 @@ function drawBuilding(b) {
     ctx.translate(ccx, ccy);
     ctx.rotate(b.turret);
     const rec = b.muzzle ? 4 : 0;
-    if (b.type === 'gun_tower') {
+    if (b.type === 'shock_tower') {
+      ctx.fillStyle = pal.dark; roundRect(ctx, -22, -18, 44, 36, 8); ctx.fill();
+      for (const x of [-12, 12]) {
+        ctx.fillStyle = '#567286'; ctx.fillRect(x - 5, -21, 10, 42);
+        ctx.strokeStyle = '#93ebff'; ctx.lineWidth = 3;
+        for (let i = -16; i <= 16; i += 8) { ctx.beginPath(); ctx.moveTo(x - 7, i); ctx.lineTo(x + 7, i); ctx.stroke(); }
+      }
+      ctx.shadowColor = '#70dfff'; ctx.shadowBlur = 15; ctx.fillStyle = '#bdffff';
+      ctx.beginPath(); ctx.arc(22, 0, 8, 0, TAU); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (b.type === 'gun_tower') {
       // тумба и бронещиток
       ctx.fillStyle = '#5a5c4d';
       ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
@@ -875,9 +885,30 @@ function drawUnit(u) {
   else if (u.type === 'scout') drawScout(u);
   else if (u.type === 'artillery') drawArtillery(u);
   else if (u.type === 'harvester') drawHarvester(u);
-  else if (u.type === 'tank' || u.type === 'rocket_tank' || u.type === 'heavy_tank') drawTank(u);
+  else if (u.def.tankClass) {
+    drawTank(u);
+    if (u.def.silhouette) {
+      ctx.save(); ctx.translate(u.x, u.y); ctx.rotate(u.turret);
+      const colors = { light: '#8ee5c0', siege: '#e5bd7e', aa: '#95ceff', flame: '#ff7f4f', rail: '#ceafff', shock: '#80f5ff' };
+      ctx.fillStyle = colors[u.def.silhouette]; ctx.fillRect(-10, -10, 13, 3);
+      ctx.strokeStyle = colors[u.def.silhouette]; ctx.lineWidth = 2;
+      if (u.def.silhouette === 'aa') { for (const y of [-6, 6]) { ctx.beginPath(); ctx.moveTo(4, y); ctx.lineTo(35, y); ctx.stroke(); } }
+      if (u.def.silhouette === 'shock' || u.def.silhouette === 'rail') { ctx.beginPath(); ctx.arc(13, 0, 9, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
   else if (u.type === 'heli') drawHeli(u);
   else if (u.type === 'plane') drawPlane(u);
+  if (u.stunned > 0) {
+    ctx.save(); ctx.strokeStyle = '#93ebff'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.ellipse(u.x, vy, u.r + 8, u.r + 5, G.time * 3, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#c7faff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillText('ЭМИ ' + u.stunned.toFixed(1), u.x, vy - u.r - 20); ctx.restore();
+  }
+  if (u.type === 'hacker' && u.selected) {
+    ctx.save(); ctx.strokeStyle = 'rgba(134,229,255,.3)'; ctx.lineWidth = 1; ctx.setLineDash([8, 9]);
+    ctx.beginPath(); ctx.arc(u.x, u.y, hackerRange(u), 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#b8f8ea'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillText('LV.' + hackerLevel(u), u.x, vy - 26); ctx.restore();
+  }
   if (u.selected) {
     const rr = Math.max(14, u.r + 5);
     bracket(u.x, vy, rr, '#b8ef7c', 1.8, 0.6 + Math.sin(G.time * 5 + u.id) * 0.25);
@@ -1036,6 +1067,8 @@ function drawTank(u) {
   ctx.translate(u.x, u.y + (u.moving ? Math.sin(u.walk * 2.2) * 0.9 : 0));
   ctx.rotate(u.facing);
   if (heavy) ctx.scale(1.12, 1.12);
+  if (u.def.silhouette === 'light') ctx.scale(0.82, 0.82);
+  if (u.def.silhouette === 'siege' || u.def.silhouette === 'rail') ctx.scale(1.12, 0.94);
   // надгусеничные полки
   for (const side of [-1, 1]) {
     const yy = side * (heavy ? 13.5 : 13);
@@ -1664,6 +1697,16 @@ function drawPlane(u) {
 }
 
 function drawProjectiles() {
+  for (const a of G.shockArcs) {
+    const ctx = CTX; ctx.save(); ctx.globalAlpha = Math.min(1, a.life / 0.08);
+    ctx.shadowColor = '#68dcff'; ctx.shadowBlur = G.quality > 0.6 ? 14 : 0;
+    for (const [width, color] of [[5, 'rgba(57,158,255,.5)'], [2, '#d5ffff']]) {
+      ctx.lineWidth = width; ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(a.x, a.y);
+      for (let i = 1; i < 8; i++) { const t = i / 8; ctx.lineTo(lerp(a.x, a.tx, t) + Math.sin(i * 9 + G.time * 40) * 9, lerp(a.y, a.ty, t) + Math.cos(i * 7 + G.time * 30) * 9); }
+      ctx.lineTo(a.tx, a.ty); ctx.stroke();
+    }
+    ctx.restore();
+  }
   const ctx = CTX;
   for (const p of G.projectiles) {
     if (p.kind === 'bullet') {
@@ -2065,10 +2108,11 @@ function drawFog() {
     g.fillStyle = grd;
     g.beginPath(); g.arc(sx, sy, rr, 0, TAU); g.fill();
   };
-  for (const e of G.entities) {
-    if (e.dead || e.side !== 'player') continue;
-    const isB = e.kind === 'building';
-    punch(isB ? e.cx : e.x, isB ? e.cy : e.y, isB ? 540 : (e.def.sight || 320));
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      if (!G.fogSeen[row * COLS + col]) continue;
+      g.clearRect((col * TILE - G.cam.x) * G.cam.zoom, (row * TILE - G.cam.y) * G.cam.zoom, TILE * G.cam.zoom + 0.5, TILE * G.cam.zoom + 0.5);
+    }
   }
   // ядерные вспышки и грибовидные облака пробивают туман
   for (const s of G.nukeStrikes) punch(s.x, s.y, 220);
@@ -2261,11 +2305,13 @@ function drawMinimap() {
   // камера
   ctx.strokeStyle = 'rgba(255,255,255,.85)';
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(G.cam.x * sx, G.cam.y * sy, (G.view.w / G.cam.zoom) * sx, (G.view.h / G.cam.zoom) * sy);
+  const cornerA = screenToWorld(0, 0), cornerB = screenToWorld(G.view.w, G.view.h);
+  ctx.strokeRect(cornerA.x * sx, cornerA.y * sy, (cornerB.x - cornerA.x) * sx, (cornerB.y - cornerA.y) * sy);
 }
 
 /* ── главный кадр ────────────────────────────────────────── */
 function renderFrame() {
+  if (window.RTS3D && window.RTS3D.render()) return;
   const ctx = G.ctx;
   if (!ctx) return;
   CTX = ctx;

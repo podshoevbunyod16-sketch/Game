@@ -1,0 +1,12 @@
+{
+  "name": "Песчаная буря — Тактическое командование",
+  "short_name": "Песчаная буря",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#091523",
+  "theme_color": "#091523",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

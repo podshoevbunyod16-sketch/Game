@@ -1,0 +1,23 @@
+{
+  "name": "sandstorm-local-rts",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Offline-first WebGL RTS with original 3D units and local CC0 scenery",
+  "type": "module",
+  "scripts": {
+    "test": "node test/smoke.js",
+    "test:browser": "node test/browser.cjs",
+    "start": "python3 -m http.server 8000 --bind 0.0.0.0",
+    "build:3d": "node tools/build3d.mjs",
+    "test:3d": "node test/graphics3d.cjs",
+    "test:assets": "node tools/check-assets.mjs",
+    "test:3d:mobile": "node test/graphics3d-mobile.cjs",
+    "test:native": "node test/native.test.mjs",
+    "build:android-assets": "npm run build:3d && node tools/build-android-assets.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "^1.61.1",
+    "three": "0.187.0"
+  }
+}

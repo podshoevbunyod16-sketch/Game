@@ -17,14 +17,15 @@ const ui = {
   gridTab: null,
   ptrs: new Map(),
   keys: {},
+  groups: {},
   hint: false
 };
 
 const TAB_ITEMS = {
   struct: ['power', 'barracks', 'factory', 'supply', 'armory', 'nuke', 'repair'],
-  def: ['turret', 'gun_tower', 'rocket_tower'],
+  def: ['turret', 'gun_tower', 'rocket_tower', 'shock_tower'],
   inf: ['rifle', 'mg', 'rpg', 'sniper', 'hacker'],
-  veh: ['tank', 'scout', 'rocket_tank', 'artillery', 'heavy_tank', 'harvester'],
+  veh: ['tank', 'light_tank', 'siege_tank', 'aa_tank', 'flame_tank', 'scout', 'harvester', 'rocket_tank', 'artillery', 'heavy_tank', 'shock_tank', 'rail_tank'],
   air: ['heli', 'plane']
 };
 
@@ -51,10 +52,12 @@ function clampCamera() {
   const vw = G.view.w / zoom, vh = G.view.h / zoom;
   if (vw >= WORLD_W) G.cam.x = (WORLD_W - vw) / 2;
   else G.cam.x = clamp(G.cam.x, 0, WORLD_W - vw);
-  if (vh >= WORLD_H) G.cam.y = (WORLD_H - vh) / 2;
-  else G.cam.y = clamp(G.cam.y, 0, WORLD_H - vh);
+  const effectiveH = vh / verticalCameraScale(), inset = (effectiveH - vh) / 2;
+  if (effectiveH >= WORLD_H) G.cam.y = (WORLD_H - vh) / 2;
+  else G.cam.y = clamp(G.cam.y, inset, WORLD_H - vh - inset);
 }
 function screenToWorld(x, y) {
+  if (window.RTS3D && window.RTS3D.active) return window.RTS3D.screenToWorld(x, y);
   return { x: G.cam.x + x / G.cam.zoom, y: G.cam.y + y / G.cam.zoom };
 }
 function centerOn(wx, wy) {
@@ -64,11 +67,13 @@ function centerOn(wx, wy) {
 }
 function zoomAt(x, y, factor) {
   const before = screenToWorld(x, y);
-  G.cam.zoom = clamp(G.cam.zoom * factor, 0.42, 1.65);
-  G.cam.x = before.x - x / G.cam.zoom;
-  G.cam.y = before.y - y / G.cam.zoom;
+  G.cam.zoom = clamp(G.cam.zoom * factor, 0.42, window.RTS3D && window.RTS3D.active ? 3.5 : 1.65);
+  const after = screenToWorld(x, y);
+  G.cam.x += before.x - after.x;
+  G.cam.y += before.y - after.y;
   clampCamera();
 }
+function verticalCameraScale() { return window.RTS3D && window.RTS3D.active ? window.RTS3D.yScale : 1; }
 
 /* ── горизонтальный режим на телефоне ───────────────────── */
 function enterLandscape() {
@@ -140,6 +145,12 @@ function initGame() {
 /* ── новая партия ────────────────────────────────────────── */
 function startGame(diff) {
   if (!G.ready) return;
+  if (G.map !== G.terrainMap) buildTerrain();
+  G.research = { player: {}, enemy: {} }; G.researchQueue = { player: null, enemy: null };
+  G.shockArcs = []; G.touchCommand = false; G.touchSelect = false;
+  G.drag = null; G.dragBox = null; G.pinch = null; ui.ptrs.clear(); ui.lastTouchDown = null;
+  ui.groups = {};
+  G.sandbox = false;
   G.difficulty = diff;
   G.running = true; G.paused = false; G.over = false; G.winner = null;
   G.time = 0; G.endTimer = 0; G.alert = 0;
@@ -195,7 +206,7 @@ function startGame(diff) {
   spawnUnit('tank', 'enemy', 2140, 1120);
   spawnUnit('scout', 'enemy', 2300, 1180);
 
-  for (const p of PILE_SPOTS) spawnPile(p.x, p.y, p.amount);
+  for (const p of PILE_SPOTS) spawnPile(p.x, p.y, Math.round(p.amount * MAPS[G.map].resources));
 
   updateFog();
   initAI();
@@ -246,7 +257,7 @@ function finishGame(win) {
 }
 
 function checkEndState() {
-  if (G.over || !G.running) return;
+  if (G.over || !G.running || G.sandbox) return;
   const pb = buildingsOf('player').length;
   const eb = buildingsOf('enemy').length;
   if (!pb) finishGame(false);
@@ -319,7 +330,7 @@ function boxSelect(x1, y1, x2, y2, additive) {
   const ax = Math.min(x1, x2), bx = Math.max(x1, x2);
   const ay = Math.min(y1, y2), by = Math.max(y1, y2);
   const units = unitsOf('player').filter(u => {
-    const uy = u.def.flying ? u.y - (u.def.alt || 0) : u.y;
+    const uy = window.RTS3D && window.RTS3D.active ? window.RTS3D.selectionY(u) : u.def.flying ? u.y - (u.def.alt || 0) : u.y;
     return u.x > ax && u.x < bx && uy > ay && uy < by;
   });
   if (!units.length && !additive) { setSelection([]); return; }
@@ -327,7 +338,7 @@ function boxSelect(x1, y1, x2, y2, additive) {
   if (units.length) Sound.fx('select');
 }
 function selectAllArmy() {
-  const units = unitsOf('player');
+  const units = unitsOf('player').filter(u => !u.def.harvester && u.type !== 'hacker');
   setSelection(units.map(u => u.id));
   pushMessage(`Выделено войск: ${units.length}`, '');
 }
@@ -452,6 +463,7 @@ function setTab(tab) {
   rebuildBuildGrid();
 }
 function rebuildBuildGrid() {
+  if (G.buildTab === 'tech') { renderResearchGrid(); return; }
   const grid = $('buildGrid');
   grid.innerHTML = '';
   ui.btns = {};
@@ -482,6 +494,7 @@ function rebuildBuildGrid() {
 }
 
 function updateBuildButtons() {
+  if (G.buildTab === 'tech') { updateResearchButtons(); return; }
   if (ui.gridTab !== G.buildTab) rebuildBuildGrid();
   const producer = findPlayerProducer();
   const cap = unitsOf('player').length >= MAX_UNITS;
@@ -511,6 +524,7 @@ function updateBuildButtons() {
         if (qfull) { disabled = true; why = 'очередь полна'; }
       }
     }
+    if (!struct && def.tech && !G.research.player[def.tech]) { disabled = true; why = 'нужно исследование'; }
     btn.classList.toggle('disabled', disabled);
     btn.classList.toggle('active', G.placing === type);
     btn.title = def.desc + (disabled ? `\n${why}` : '');
@@ -700,7 +714,7 @@ function updateHUD(force) {
 
   $('clock').textContent = fmtTime(G.time);
   const eb = buildingsOf('enemy').length;
-  $('missionTask').textContent = eb ? `Уничтожить постройки противника · целей: ${eb}` : 'Сектор зачищен';
+  $('missionTask').textContent = G.sandbox ? 'Полигон · стройте и изучайте технику без волн врага' : eb ? `Уничтожить постройки противника · целей: ${eb}` : 'Сектор зачищен';
   const near = unitsOf('enemy').filter(u => dist(u.x, u.y, PLAYER_BASE.x, PLAYER_BASE.y) < 900).length;
   const th = $('threat');
   let level = 'low', label = 'УГРОЗА: НИЗКАЯ';
@@ -710,6 +724,8 @@ function updateHUD(force) {
   th.textContent = label;
 
   updateSelPanel();
+  if (G.buildTab === 'tech') updateResearchButtons();
+  updateTacticalHUD();
 }
 
 /* ── помощь / звук / пауза ───────────────────────────────── */
@@ -789,6 +805,8 @@ function bindUI() {
     if (e.target.id === 'hackerMenu') { closeHackerMenu(); return; }
     const opt = e.target.closest('[data-hack]');
     if (!opt || !G.hackerMenu) return;
+    if (opt.dataset.hack === 'upgrade') { upgradeHacker(G.hackerMenu); refreshHackerMenu(); return; }
+    if (opt.dataset.hack === 'heist') { hackerHeist(G.hackerMenu); refreshHackerMenu(); return; }
     setHackerMode(G.hackerMenu, opt.dataset.hack);
   });
   $('hackerClose').addEventListener('click', closeHackerMenu);
@@ -833,9 +851,10 @@ function bindUI() {
     $('buildGrid').scrollTop = 0;
   });
   $('againBtn').addEventListener('click', () => {
-    $('endScreen').classList.add('hidden');
-    startGame(G.difficulty);
+    $('endScreen').classList.add('hidden'); G.running = false;
+    $('menu').classList.remove('hidden');
   });
+  bindOperationsUI();
   $('tbSelectAll').addEventListener('click', () => { selectAllArmy(); });
   $('tbStop').addEventListener('click', () => { stopUnits(playerSelection().filter(x => x.kind === 'unit')); });
   $('tbBase').addEventListener('click', () => {
@@ -850,8 +869,9 @@ function bindInputs() {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   canvas.addEventListener('pointerdown', e => {
-    if (!G.running) return;
+    if (!G.running || G.paused || G.over) return;
     Sound.resume();
+    const pointerTime = Number.isFinite(e.timeStamp) ? e.timeStamp : performance.now();
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
     const w0 = screenToWorld(sx, sy);
@@ -866,8 +886,8 @@ function bindInputs() {
       G.pinch = {
         dist: Math.max(10, dist(arr[0].x, arr[0].y, arr[1].x, arr[1].y)),
         zoom: G.cam.zoom,
-        wx: G.cam.x + mx / G.cam.zoom,
-        wy: G.cam.y + my / G.cam.zoom
+        wx: screenToWorld(mx, my).x,
+        wy: screenToWorld(mx, my).y
       };
       G.drag = null; G.dragBox = null;
       return;
@@ -890,12 +910,13 @@ function bindInputs() {
     }
     if (e.button !== 0) return;
     G.drag = {
-      mode: e.pointerType === 'touch' ? 'pan' : 'select',
+      mode: e.pointerType === 'touch' && !G.touchSelect && !(ui.lastTouchDown && pointerTime - ui.lastTouchDown.t >= 0 && pointerTime - ui.lastTouchDown.t < 340 && dist(sx, sy, ui.lastTouchDown.x, ui.lastTouchDown.y) < 36) ? 'pan' : 'select',
       sx, sy, lx: sx, ly: sy,
       camX: G.cam.x, camY: G.cam.y,
       moved: false, touch: e.pointerType === 'touch',
       shift: e.shiftKey || e.ctrlKey
     };
+    if (e.pointerType === 'touch') ui.lastTouchDown = { t: pointerTime, x: sx, y: sy };
     G.dragBox = null;
   });
 
@@ -912,10 +933,11 @@ function bindInputs() {
       const arr = [...ui.ptrs.values()];
       const d = Math.max(10, dist(arr[0].x, arr[0].y, arr[1].x, arr[1].y));
       const mx = (arr[0].x + arr[1].x) / 2, my = (arr[0].y + arr[1].y) / 2;
-      const z = clamp(G.pinch.zoom * (d / G.pinch.dist), 0.42, 1.65);
+      const z = clamp(G.pinch.zoom * (d / G.pinch.dist), 0.42, window.RTS3D && window.RTS3D.active ? 3.5 : 1.65);
       G.cam.zoom = z;
-      G.cam.x = G.pinch.wx - mx / z;
-      G.cam.y = G.pinch.wy - my / z;
+      const anchor = screenToWorld(mx, my);
+      G.cam.x += G.pinch.wx - anchor.x;
+      G.cam.y += G.pinch.wy - anchor.y;
       clampCamera();
       return;
     }
@@ -925,11 +947,11 @@ function bindInputs() {
       return;
     }
 
-    if (G.drag.touch) {
+    if (G.drag.touch && G.drag.mode === 'pan') {
       const dx = sx - G.drag.lx, dy = sy - G.drag.ly;
-      if (Math.abs(dx) + Math.abs(dy) > 8) G.drag.moved = true;
+      if (dist(sx, sy, G.drag.sx, G.drag.sy) > 8) G.drag.moved = true;
       G.cam.x -= dx / G.cam.zoom;
-      G.cam.y -= dy / G.cam.zoom;
+      G.cam.y -= dy / (G.cam.zoom * verticalCameraScale());
       G.drag.lx = sx; G.drag.ly = sy;
       clampCamera();
       return;
@@ -937,7 +959,7 @@ function bindInputs() {
 
     if (G.drag.mode === 'pan') {
       G.cam.x = G.drag.camX - (sx - G.drag.sx) / G.cam.zoom;
-      G.cam.y = G.drag.camY - (sy - G.drag.sy) / G.cam.zoom;
+      G.cam.y = G.drag.camY - (sy - G.drag.sy) / (G.cam.zoom * verticalCameraScale());
       clampCamera();
       G.drag.moved = true;
       return;
@@ -962,7 +984,7 @@ function bindInputs() {
     const drag = G.drag;
     G.drag = null;
     if (!drag) return;
-    if (drag.touch) {
+    if (drag.touch && drag.mode === 'pan') {
       G.dragBox = null;
       if (!drag.moved) tapAction(w.x, w.y);
       return;
@@ -972,11 +994,13 @@ function bindInputs() {
       const box = G.dragBox;
       G.dragBox = null;
       if (box) {
+        G.touchCommand = false;
         const a = screenToWorld(box.x1, box.y1), b = screenToWorld(box.x2, box.y2);
         boxSelect(a.x, a.y, b.x, b.y, drag.shift);
       }
     } else {
-      if (G.nukeMode || G.hackerCapturePick) tapAction(w.x, w.y);
+      if (drag.touch) tapAction(w.x, w.y);
+      else if (G.nukeMode || G.hackerCapturePick) tapAction(w.x, w.y);
       else if (G.rallyMode) tapAction(w.x, w.y);
       else if (G.placing) tryPlace(w.x, w.y);
       else selectAt(w.x, w.y, drag.shift);
@@ -1001,6 +1025,13 @@ function bindInputs() {
     ui.keys[e.code] = true;
     if (e.code === 'F1') { e.preventDefault(); showHelp($('help').classList.contains('hidden')); return; }
     if (!G.running) return;
+    if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (/^Digit[0-9]$/.test(e.code) && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault(); ui.groups[e.code] = playerSelection().filter(u => u.kind === 'unit').map(u => u.id); return;
+    }
+    if (/^Digit[0-9]$/.test(e.code) && e.altKey) {
+      e.preventDefault(); setSelection((ui.groups[e.code] || []).filter(id => byId(id) && !byId(id).dead)); return;
+    }
     if (e.code === 'Escape') {
       if (!$('help').classList.contains('hidden')) { showHelp(false); return; }
       if (!$('hackerMenu').classList.contains('hidden')) { closeHackerMenu(); return; }
@@ -1063,6 +1094,7 @@ function updateHover(sx, sy) {
 }
 
 function tapAction(wx, wy) {
+  if (G.paused || G.over) return;
   if (G.placing) { tryPlace(wx, wy); return; }
   if (G.nukeMode) { launchNuke(wx, wy); return; }
   if (G.hackerCapturePick) { hackerCaptureAt(wx, wy); return; }
@@ -1088,13 +1120,14 @@ function tapAction(wx, wy) {
   }
 
   const units = sel.filter(e => e.kind === 'unit');
-  if (units.length) {
+  if (units.length && G.touchCommand) {
     if (enemy || pile || (!own)) {
       commandMove(wx, wy, false);
+      G.touchCommand = false;
       return;
     }
   }
-  if (own) { selectAt(wx, wy, false); return; }
+  if (own) { G.touchCommand = false; selectAt(wx, wy, false); return; }
   if (enemy) { setSelection([enemy.id]); return; }
   if (!own && !enemy) setSelection([]);
 }
@@ -1128,12 +1161,12 @@ function beginRally() {
 
 function hackerModeText(u) {
   if (G.hackerCapturePick === u.id) return 'Выберите вражеское здание на карте.';
-  if (u.hackMode === 'steal') return 'Режим: КРАЖА ДЕНЕГ. +$1,6/с, рядом с базой врага до +$5/с.';
+  if (u.hackMode === 'steal') return `Ур. ${hackerLevel(u)}/30 · +$${Math.round(hackerIncome(u))}/5 с · взлом ${hackerRange(u)} м`;
   if (u.hackMode === 'capture') {
     const t = u.captureTargetId ? byId(u.captureTargetId) : null;
     return t ? `Захват: ${t.def.name} · ${Math.round((u.captureProgress || 0) * 100)}%` : 'Захват: цель потеряна.';
   }
-  return 'Взлом сети. Выберите режим для этого юнита.';
+  return `Ур. ${hackerLevel(u)}/30 · +$${Math.round(hackerIncome(u))}/5 с · взлом ${hackerRange(u)} м`;
 }
 
 function openHackerMenu(u) {
@@ -1141,6 +1174,7 @@ function openHackerMenu(u) {
   G.hackerMenu = u.id;
   const sub = $('hackerMenuSub');
   if (sub) sub.textContent = hackerModeText(u);
+  refreshHackerMenu();
   $('hackerMenu').classList.remove('hidden');
   Sound.fx('ui');
 }

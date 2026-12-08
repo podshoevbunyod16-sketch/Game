@@ -9,7 +9,7 @@ function buildingsOf(side) { return G.entities.filter(e => e.kind === 'building'
 function hasBuilding(side, type) {
   return G.entities.some(e => e.kind === 'building' && e.side === side && e.type === type && !e.dead && !e.constructing);
 }
-function combatOf(side) { return unitsOf(side).filter(u => !u.def.harvester); }
+function combatOf(side) { return unitsOf(side).filter(u => !u.def.harvester && u.type !== 'hacker'); }
 function entCX(e) { return e.kind === 'building' ? e.x + e.w / 2 : e.x; }
 function entCY(e) { return e.kind === 'building' ? e.y + e.h / 2 : e.y; }
 function entRadius(e) { return e.kind === 'building' ? Math.max(e.w, e.h) * 0.5 : (e.r || 8); }
@@ -168,7 +168,7 @@ function trackDecal(u) {
 
 /* ── создание сущностей ──────────────────────────────────── */
 function spawnBuilding(type, side, x, y, opts = {}) {
-  const def = BUILD_DEFS[type];
+  const def = entityDefinition(type, side, true);
   if (!def) return null;
   const s = def.size * TILE;
   x = clamp(x, 8, WORLD_W - s - 8); y = clamp(y, 8, WORLD_H - s - 8);
@@ -188,7 +188,7 @@ function spawnBuilding(type, side, x, y, opts = {}) {
 }
 
 function spawnUnit(type, side, x, y, opts = {}) {
-  const def = UNIT_DEFS[type];
+  const def = entityDefinition(type, side);
   if (!def) return null;
   if (unitsOf(side).length >= G.sides[side].cap) return null;
   const u = {
@@ -200,9 +200,10 @@ function spawnUnit(type, side, x, y, opts = {}) {
     walk: rand(0, 6), moving: false, muzzle: 0, hitFlash: 0, recoil: 0,
     carry: 0, gatherT: 0, dustT: 0, exhaustT: rand(0.2, 0.8), stuck: 0, lastX: x, lastY: y,
     repath: 0, dead: false, selected: false, gate: 0, deadBy: 0,
-    hackMode: 'off', hackT: 0, hackAcc: 0, captureTargetId: 0, captureProgress: 0, hackPulse: 0
+    hackerLevel: 1, heistUsed: false, stunned: 0, lastHit: -100, hackMode: 'off', hackT: 0, hackAcc: 0, captureTargetId: 0, captureProgress: 0, hackPulse: 0
   };
   u.turret = u.facing;
+  if (type === 'hacker' && side === 'enemy') u.hackMode = 'steal';
   // безопасная точка появления
   if (!def.flying && isBlockedWorld(x, y)) {
     const nf = nearestFreeCell(cellCol(x), cellRow(y));
@@ -226,6 +227,7 @@ function spawnPile(x, y, amount) {
 /* ── урон и смерть ───────────────────────────────────────── */
 function damage(target, amount, attacker, weapon = 'bullet') {
   if (!target || target.dead || target.kind === 'pile') return;
+  target.lastHit = G.time;
   const armor = target.kind === 'building' ? 'building' : (target.def.armor || 'inf');
   const mult = (ARMOR_MOD[weapon] && ARMOR_MOD[weapon][armor]) || 1;
   target.hp -= amount * mult;
@@ -239,7 +241,7 @@ function damage(target, amount, attacker, weapon = 'bullet') {
   }
   // ответный огонь для юнитов
   if (target.kind === 'unit' && attacker && attacker.hp > 0 && target.def.range &&
-      target.order.kind === 'idle' && rangeTo(target, attacker) < target.def.sight * 1.1) {
+      target.order.kind === 'idle' && target.side !== 'player' && rangeTo(target, attacker) < target.def.sight * 1.1) {
     target.targetId = attacker.id;
     target.order = { kind: 'attack', targetId: attacker.id };
     target.path = null;
@@ -346,9 +348,11 @@ function spawnProjectile(shooter, target, wx, wy, weaponType) {
   const armorType = shooter.kind === 'building'
     ? (kind === 'bullet' ? 'bullet' : kind === 'rocket' ? 'rocket' : 'turret')
     : (kind === 'bullet' ? 'bullet' : kind);
+  const origin3d = { x: wx, y: wy, z: shooter.kind === 'building' ? 38 : (shooter.def.alt || 0) + 24 };
   if (shooter.kind === 'unit' && shooter.def.flying) wy -= shooter.def.alt || 0;
   const tLift = target.kind === 'unit' && target.def.flying ? (target.def.alt || 0) : 0;
   G.projectiles.push({
+    origin3d, distance3d: Math.max(1, dist(wx, wy, entCX(target), entCY(target) - tLift)),
     kind, side: shooter.side, x: wx, y: wy, px: wx, py: wy,
     tx: target.x, ty: target.y - tLift, targetId: target.id,
     speed, dmg: defDmg, splash, life: 3,
@@ -459,6 +463,10 @@ function followPath(u, dt) {
 }
 
 function acquireTarget(u, range, preferUnits = true) {
+  if (u.def.antiAir) {
+    const air = G.entities.filter(e => !e.dead && e.side !== u.side && e.kind === 'unit' && e.def.flying && rangeTo(u, e) <= range);
+    if (air.length) return air.sort((a, b) => rangeTo(u, a) - rangeTo(u, b))[0];
+  }
   let best = null, bestScore = Infinity;
   for (const e of G.entities) {
     if (e.dead || e.side === u.side || e.side === 'neutral' || e.kind === 'pile') continue;
@@ -473,7 +481,7 @@ function acquireTarget(u, range, preferUnits = true) {
 }
 
 function fireWeapon(u, target) {
-  if (u.cooldown > 0) return;
+  if (u.cooldown > 0 || u.stunned > 0) return;
   const range = u.kind === 'building' ? u.def.weapon.range : u.def.range;
   if (!range) return;
   const d = rangeTo(u, target);
@@ -506,6 +514,15 @@ function fireWeapon(u, target) {
   }
   u.muzzle = 0.075;
   u.recoil = 0.14;
+  const weapon = u.kind === 'building' ? u.def.weapon : u.def;
+  if (weapon.shock) {
+    damage(target, weapon.dmg, u, 'turret');
+    if (target.kind === 'unit' && !target.dead) target.stunned = Math.max(target.stunned || 0, weapon.shock);
+    G.shockArcs.push({ x: mx, y: my, tx: entCX(target), ty: entCY(target) - (target.def.flying ? target.def.alt : 0), worldTY: entCY(target), sourceZ: u.kind === 'building' ? 75 : 28, targetZ: (target.def.alt || 0) + 16, life: 0.22 });
+    sparks(entCX(target), entCY(target), 8, '#91eeff');
+    sfxAt('hit', mx, my);
+    return;
+  }
   spawnProjectile(u, target, mx, my);
   const projType = u.kind === 'building' ? (u.def.weapon.proj || 'shell') : (u.def.proj || 'shell');
   if (projType === 'bullet') {
@@ -617,6 +634,7 @@ function commandMove(wx, wy, attackMove) {
 }
 
 function entityAt(wx, wy, filter) {
+  if (window.RTS3D && window.RTS3D.active) return window.RTS3D.entityAt(wx, wy, filter);
   let best = null, bestD = Infinity;
   for (const e of G.entities) {
     if (e.dead || e.kind === 'pile') continue;
@@ -640,7 +658,7 @@ function entityAt(wx, wy, filter) {
 }
 
 /* ── производство ────────────────────────────────────────── */
-function prodFactor(side) { return G.sides[side].lowPower ? 0.45 : 1; }
+function prodFactor(side) { return (G.sides[side].lowPower ? 0.45 : 1) * (G.research[side].logistics ? 1.2 : 1); }
 
 function findProducer(side, cat) {
   let best = null, bestScore = Infinity;
@@ -656,6 +674,7 @@ function findProducer(side, cat) {
 function enqueueUnit(type, side) {
   const def = UNIT_DEFS[type];
   if (!def) return { ok: false, reason: 'Неизвестный юнит' };
+  if (def.tech && !G.research[side][def.tech]) return { ok: false, reason: 'Нужно исследование: ' + TECHS[def.tech].name };
   if (G.credits[side] < def.cost) return { ok: false, reason: 'Мало средств' };
   if (unitsOf(side).length >= G.sides[side].cap) return { ok: false, reason: 'Лимит войск' };
   const producer = findProducer(side, def.cat);
@@ -721,7 +740,7 @@ function updateBuildings(dt) {
     }
     if (b.def.produces && b.queue.length) {
       const q = b.queue[0];
-      q.t += dt * prodFactor(b.side);
+      q.t += dt * prodFactor(b.side) * (doctrine(b.side) === 'armor' && b.def.produces === 'veh' ? 1 / 0.85 : 1);
       if (q.t >= q.total) {
         const sp = spawnPointFor(b);
         const u = spawnUnit(q.type, b.side, sp.x, sp.y, { facing: Math.PI / 2 });
@@ -791,6 +810,8 @@ function updateUnit(u, dt) {
   u.think -= dt;
   if (u.think <= 0) u.think = rand(0.15, 0.35);
 
+  if (u.stunned > 0) { u.stunned = Math.max(0, u.stunned - dt); u.moving = false; return; }
+  if (G.research[u.side].nanites && G.time - u.lastHit > 8) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.01 * dt);
   if (u.type === 'hacker') { updateHacker(u, dt); return; }
 
   const isHarv = !!u.def.harvester;
@@ -931,7 +952,7 @@ function updateUnit(u, dt) {
           u.turret = angleLerp(u.turret, Math.atan2(entCY(t) - u.y, entCX(t) - u.x), clamp(dt * 5, 0, 1));
           if (!u.def.turret) u.facing = angleLerp(u.facing, Math.atan2(entCY(t) - u.y, entCX(t) - u.x), clamp(dt * 5, 0, 1));
           fireWeapon(u, t);
-        } else if (u.def.range > 200) {
+        } else if (u.side !== 'player' && u.def.range > 200) {
           // танк/РПГ преследуют в пределах видимости
           u.order = { kind: 'attack', targetId: t.id };
         }
@@ -966,12 +987,7 @@ function updateHacker(u, dt) {
 
   if (u.hackMode === 'steal') {
     u.hackT += dt;
-    let near = false;
-    for (const e of G.entities) {
-      if (e.dead || e.kind !== 'building' || e.side === u.side) continue;
-      if (rangeTo(u, e) < 150) { near = true; break; }
-    }
-    const income = near ? 5 : 1.6;
+    const income = hackerIncome(u) / 5; // payout displayed per five-second cycle
     G.credits[u.side] += income * dt;
     u.hackAcc += income * dt;
     u.hackPulse -= dt;
@@ -994,7 +1010,7 @@ function updateHacker(u, dt) {
       return;
     }
     const d = rangeTo(u, t);
-    if (d > 74) {
+    if (d > hackerRange(u) * 0.49) {
       u.repath -= dt;
       if (!u.path || u.repath <= 0) {
         u.repath = 1.0;
@@ -1024,7 +1040,8 @@ function updateHacker(u, dt) {
 
 function captureBuilding(b, u) {
   if (!b || b.dead) return;
-  b.side = 'player';
+  b.side = u ? u.side : 'player';
+  b.def = entityDefinition(b.type, b.side, true);
   b.hp = Math.max(1, Math.round(b.maxHp * 0.4));
   b.maxHp = Math.max(b.maxHp, b.hp);
   b.constructing = false;
@@ -1167,7 +1184,7 @@ function updateProjectiles(dt) {
     const t = byId(p.targetId);
     if (t && !t.dead) {
       p.tx = t.kind === 'building' ? t.x + t.w / 2 : t.x;
-      p.ty = t.kind === 'building' ? t.y + t.h / 2 : t.y;
+      p.ty = t.kind === 'building' ? t.y + t.h / 2 : t.y - (t.def.flying ? (t.def.alt || 0) : 0);
     }
     const d = dist(p.x, p.y, p.tx, p.ty);
     const step = p.speed * dt;
@@ -1233,6 +1250,7 @@ function updateParticles(dt) {
 
 function separateUnits() {
   const units = G.entities.filter(e => e.kind === 'unit' && !e.dead);
+  if (window.RTSNative && window.RTSNative.separate(units)) return;
   for (let i = 0; i < units.length; i++) {
     const a = units[i];
     for (let j = i + 1; j < units.length; j++) {
@@ -1286,6 +1304,9 @@ function recalcPower() {
 }
 
 function updateWorld(dt) {
+  updateResearch(dt);
+  for (const arc of G.shockArcs) arc.life -= dt;
+  G.shockArcs = G.shockArcs.filter(a => a.life > 0);
   updateBuildings(dt);
   for (const e of G.entities) {
     if (e.kind === 'unit' && !e.dead) updateUnit(e, dt);

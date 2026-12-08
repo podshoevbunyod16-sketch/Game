@@ -88,7 +88,7 @@ function canPlace(type, x, y) {
 
 /* ── туман войны ─────────────────────────────────────────── */
 function updateFog() {
-  G.fog.fill(0);
+  G.fog.set(G.fogSeen); // разведка сохраняется до конца партии
   for (const e of G.entities) {
     if (e.dead || e.side !== 'player') continue;
     const isB = e.kind === 'building';
@@ -416,6 +416,7 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function drawRockCluster(ctx, x, y, rad, rng) {
+  if (G.rocks3d) G.rocks3d.push({x,y,rad});
   ctx.save();
   ctx.translate(x, y);
   // тень
@@ -504,10 +505,11 @@ function drawRuins(ctx, rng) {
 }
 
 function buildTerrain() {
+  G.rocks3d = [];
   const canvas = document.createElement('canvas');
   canvas.width = WORLD_W; canvas.height = WORLD_H;
   const ctx = canvas.getContext('2d');
-  const rng = mulberry32(20250411);
+  const rng = mulberry32(MAPS[G.map].seed);
   G.blocks.fill(0);
 
   // 1. базовый градиент
@@ -618,7 +620,7 @@ function buildTerrain() {
   // 9. камни
   const rocks = [];
   let guard = 0;
-  while (rocks.length < 46 && guard++ < 400) {
+  while (rocks.length < MAPS[G.map].rocks && guard++ < 400) {
     const x = 90 + rng() * (WORLD_W - 180), y = 90 + rng() * (WORLD_H - 180);
     const rad = 16 + rng() * 30;
     if (roadDistance(x, y) < 130 + rad) continue;
@@ -716,5 +718,6 @@ function buildTerrain() {
   G.terrainCanvas = canvas;
   G.staticBlocks = G.blocks.slice();   // снимок статических препятствий
   G.worldReady = true;
+  G.terrainMap = G.map;
   return canvas;
 }

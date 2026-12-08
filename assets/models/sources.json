@@ -1,0 +1,30 @@
+[
+  {
+    "file": "rock.glb",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/nature/rock_largeA.glb",
+    "sha256": "6dd15390fd96501dcd1454765a17ba61dbbd8d47705dfe5149c8dd92b353ce25"
+  },
+  {
+    "file": "barrel.glb",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/survival/barrel.glb",
+    "sha256": "3a0d12f6bdd1badd361f64ce0fbbf878a4ccfc2de8ff1ac4ed4c1aea2a9ee04a"
+  },
+  {
+    "file": "tent.glb",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/survival/tent-canvas.glb",
+    "sha256": "efc4bca46a22e4cc4fe391aeafba161c24bc39bfa75e192c57eaacaf686f9717"
+  },
+  {
+    "file": "colormap.png",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/survival/Textures/colormap.png",
+    "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+  }
+]

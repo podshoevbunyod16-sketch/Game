@@ -116,7 +116,7 @@ const windowStub = {
 };
 
 /* ── compile all game scripts in one browser-like scope ─── */
-const files = ['core.js', 'terrain.js', 'entities.js', 'ai.js', 'render.js', 'main.js'];
+const files = ['core.js', 'operations.js', 'terrain.js', 'entities.js', 'ai.js', 'render.js', 'main.js'];
 let code = files.map(f => readFileSync(join(root, 'js', f), 'utf8')).join('\n;\n');
 
 const testCode = `
@@ -416,6 +416,7 @@ for (let i = 0; i < 600; i++) { __step(50); if (tp.dead) break; }
 __assert(tp.dead && !G.piles.includes(tp), 'depleted pile removed from world');
 __log('combat');
 
+${readFileSync(join(here, 'operations.js'), 'utf8')}
 console.log('SMOKE OK');
 `;
 
