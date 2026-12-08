@@ -183,7 +183,7 @@ function bindOperationsUI() {
   const setDockCollapsed = collapsed => {
     dock.classList.toggle('dock-collapsed', collapsed);
     toggle.setAttribute('aria-expanded', String(!collapsed));
-    toggle.textContent = collapsed ? 'ОТРЯДЫ ▴' : 'СВЕРНУТЬ ▾';
+    toggle.textContent = collapsed ? 'ОТРЯДЫ ▴' : 'ОТРЯДЫ ▾';
   };
   setDockCollapsed(!!window.matchMedia?.('(pointer: coarse), (max-height: 560px)').matches);
   toggle.addEventListener('click', () => setDockCollapsed(!dock.classList.contains('dock-collapsed')));
@@ -202,7 +202,7 @@ function updateTacticalHUD() {
   $('btnCommandMode').classList.toggle('active', G.touchCommand);
   $('btnSelectMode').setAttribute('aria-pressed', String(G.touchSelect));
   $('btnCommandMode').setAttribute('aria-pressed', String(G.touchCommand));
-  $('gestureHint').textContent = G.touchCommand ? 'ПРИКАЗ АКТИВЕН · тапните точку или врага · двигается только выделенный отряд' : G.touchSelect ? 'РАМКА АКТИВНА · протяните пальцем вокруг нужных юнитов' : 'Тап по своему — выбор · по земле/врагу — приказ · двойной тап с протяжкой — рамка';
+  $('gestureHint').textContent = G.touchCommand ? 'Режим приказа: тап по земле/врагу.' : G.touchSelect ? 'Режим рамки: протяните по юнитам.' : 'Тап — выбор/приказ · двойной тап + протяжка — рамка';
   document.querySelectorAll('[data-select]').forEach(b => {
     const cat = b.dataset.select;
     const matches = u => cat === 'tank' ? u.def.tankClass : cat === 'inf' ? u.def.cat === 'inf' && u.type !== 'hacker' : u.type === cat;

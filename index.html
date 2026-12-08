@@ -51,13 +51,13 @@
     </div>
     <div id="selActions" class="sel-actions"></div>
 
-    <div class="tabs" id="tabs">
-      <button class="tab active" data-tab="struct">БАЗА</button>
-      <button class="tab" data-tab="def">ОБОРОНА</button>
-      <button class="tab" data-tab="inf">ПЕХОТА</button>
-      <button class="tab" data-tab="veh">ТЕХНИКА</button>
-      <button class="tab" data-tab="air">АВИА</button>
-      <button class="tab" data-tab="tech">НИОКР</button>
+    <div class="tabs" id="tabs" aria-label="Категории строительства">
+      <button class="tab active" data-tab="struct"><span class="tab-ic">⌂</span><span class="tab-tx">База</span></button>
+      <button class="tab" data-tab="def"><span class="tab-ic">◈</span><span class="tab-tx">Оборона</span></button>
+      <button class="tab" data-tab="inf"><span class="tab-ic">●</span><span class="tab-tx">Пехота</span></button>
+      <button class="tab" data-tab="veh"><span class="tab-ic">▣</span><span class="tab-tx">Техника</span></button>
+      <button class="tab" data-tab="air"><span class="tab-ic">✦</span><span class="tab-tx">Авиа</span></button>
+      <button class="tab" data-tab="tech"><span class="tab-ic">⬡</span><span class="tab-tx">НИОКР</span></button>
     </div>
 
     <div class="build-grid" id="buildGrid"></div>
@@ -70,7 +70,6 @@
     <div class="sysbtns">
       <button id="btnPause" title="Пауза (P)">❚❚</button>
       <button id="btnSound" title="Звук (M)">SFX</button>
-      <button id="btnGraphics" title="Переключить настоящий 3D / совместимый 2D">3D</button>
       <button id="btnMenu" title="В меню подготовки (при новом старте текущая партия будет заменена)">МЕНЮ</button>
       <button id="btnHelp" title="Справка (F1)">?</button>
     </div>
@@ -87,22 +86,22 @@
 
   <div id="tacticalDock" aria-label="Управление отрядами">
     <div class="dock-head"><span class="live-dot"></span><span id="doctrineLabel">ТАКТИЧЕСКИЙ КАНАЛ</span><span id="armyCount">0 / 70</span><button id="btnDockToggle" aria-expanded="true" aria-controls="tacticalDock" title="Свернуть или открыть управление отрядами">ОТРЯДЫ ▾</button></div>
-    <div class="army-filters">
-      <button data-select="inf" title="Выделить боевую пехоту">ПЕХОТА <b>0</b></button>
-      <button data-select="tank" title="Выделить танки">ТАНКИ <b>0</b></button>
-      <button data-select="plane" title="Выделить самолёты">САМОЛЁТЫ <b>0</b></button>
-      <button data-select="heli" title="Выделить вертолёты">ВЕРТОЛЁТЫ <b>0</b></button>
-      <button data-select="hacker" title="Выделить хакеров">ХАКЕРЫ <b>0</b></button>
+    <div class="dock-body">
+      <div class="army-filters">
+        <button data-select="inf" title="Выделить боевую пехоту">Пехота <b>0</b></button>
+        <button data-select="tank" title="Выделить танки">Танки <b>0</b></button>
+        <button data-select="plane" title="Выделить самолёты">Авиа <b>0</b></button>
+        <button data-select="heli" title="Выделить вертолёты">Верт. <b>0</b></button>
+        <button data-select="hacker" title="Выделить хакеров">Хакер <b>0</b></button>
+      </div>
+      <div class="order-tools">
+        <button id="btnSelectMode" title="Рамка одним пальцем">▧ Рамка</button>
+        <button id="btnCommandMode" title="Приказы доступны обычным тапом по земле или врагу">➜ Приказ</button>
+        <button id="btnArmyStop" title="Остановить только выделенных">■ Стоп</button>
+        <button id="btnClearSelection" title="Снять выделение">× Сброс</button>
+      </div>
+      <div id="gestureHint">Тап — выбор/приказ · двойной тап + протяжка — рамка</div>
     </div>
-    <div class="order-tools">
-      <button id="btnSelectMode" title="Рамка одним пальцем">▧ РАМКА</button>
-      <button id="btnCommandMode" title="Приказы доступны обычным тапом по земле или врагу">➜ ПРИКАЗ</button>
-      <button id="btnArmyStop" title="Остановить только выделенных">■ СТОП</button>
-      <button id="btnInspect" title="Приблизить выбранную модель в 3D">ОСМОТР 3D</button>
-      <button id="btnClearSelection" title="Снять выделение">× СБРОС</button>
-    </div>
-    <button id="btnLighting" class="lighting-cycle" title="Переключить освещение 3D">ДНЕВНОЙ СВЕТ</button>
-    <div id="gestureHint">Тап по своему — выбор · по земле/врагу — приказ · двойной тап с протяжкой — рамка</div>
   </div>
 
   <!-- ── briefing screen ─────────────────────────────────── -->
@@ -123,11 +122,9 @@
       <div class="ops-summary"><span>5 БАЗОВЫХ ТАНКОВ</span><span>8 ИССЛЕДОВАНИЙ</span><span>ХАКЕРЫ: 30 УРОВНЕЙ</span><span>ПОСТОЯННАЯ РАЗВЕДКА</span></div>
       <p class="menu-tip">Развивайте базу и снабжение. Арсенал открывает новые машины, авиацию и НИОКР. Победа — уничтожение всех зданий врага. F1 — справка.</p>
 
-      <div class="graphics-config">
-        <label>04 / ГРАФИКА<select id="graphicsMode"><option value="high">3D · PBR-материалы и тени</option><option value="balanced">3D · экономичный (без теней)</option><option value="classic">2D · максимальная совместимость</option></select></label>
-        <label>НАКЛОН КАМЕРЫ <span id="cameraAngleValue">58°</span><input id="cameraAngle" type="range" min="38" max="78" value="58" aria-label="Наклон 3D-камеры"></label>
-        <label>ОСВЕЩЕНИЕ<select id="lightingMode"><option value="day">Дневной свет</option><option value="overcast">Облачная погода</option><option value="sunset">Тёплый закат</option></select></label>
-        <small id="graphicsStatus">Локальный 3D-рендер · без CDN</small>
+      <div class="graphics-config compact">
+        <div class="cfg-note"><span class="cfg-k">04 / РЕЖИМ</span><span class="cfg-v">2D FAST · БЕЗ 3D</span></div>
+        <small id="graphicsStatus">Оптимизировано для телефона: быстрый 2D-рендер, меньше лагов.</small>
       </div>
       <div class="diff">
         <span>СЛОЖНОСТЬ</span>
@@ -136,9 +133,10 @@
         <button data-diff="hard">СЛОЖНО</button>
       </div>
 
-      <button id="startBtn" class="bigbtn"><span>НАЧАТЬ ОПЕРАЦИЮ</span></button>
-      <button id="showroomBtn" class="showroom-btn">ОТКРЫТЬ ПОЛИГОН 3D · ОСМОТР ТЕХНИКИ</button>
-      <div class="footnote">Объёмные модели · WebGL · локальные CC0-ресурсы · не фотореализм. <a href="licenses/Three-MIT.txt" target="_blank" rel="noopener" class="license-link">Three.js · MIT</a> <a href="licenses/Kenney-CC0.txt" target="_blank" rel="noopener" class="license-link">Kenney · CC0</a> <span id="offlineStatus">Офлайн-копия: подготовка…</span></div>
+      <div class="menu-actions">
+        <button id="startBtn" class="bigbtn"><span>НАЧАТЬ ОПЕРАЦИЮ</span></button>
+      </div>
+      <div class="footnote">Офлайн RTS · быстрый 2D-режим для мобильных. <span id="offlineStatus">Офлайн-копия: подготовка…</span></div>
     </div>
   </div>
 
@@ -229,7 +227,6 @@
 <script src="js/entities.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/render.js"></script>
-<script src="js/renderer3d.bundle.js"></script>
 <script src="js/main.js"></script>
 <script src="js/offline.js"></script>
 </body>

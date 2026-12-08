@@ -4,6 +4,38 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 let CTX = null;
+const SPRITES = { ready:false, map:{}, jobs:[] };
+function spriteForType(type, kind, def){
+  if (SPRITES.map[type]) return SPRITES.map[type];
+  if (kind === 'building') return SPRITES.map[type] || null;
+  if (def && def.tankClass) return SPRITES.map.tank || null;
+  if (def && def.cat === 'inf') return SPRITES.map.infantry || null;
+  return null;
+}
+function initSprites(){
+  if (SPRITES.ready) return;
+  SPRITES.ready = true;
+  const names = ['tank','heavy_tank','light_tank','artillery','rocket_tank','scout','harvester','flame_tank','shock_tank','rail_tank','siege_tank','aa_tank','infantry','mg','rpg','sniper','hacker','heli','plane','command','power','barracks','factory','turret','supply','armory','nuke','repair','gun_tower','rocket_tower','shock_tower','ore','rock'];
+  for (const name of names){
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => { img._ok = true; };
+    img.onerror = () => { img._bad = true; };
+    img.src = 'assets/sprites/' + name + '.svg';
+    SPRITES.map[name] = img;
+  }
+}
+function drawSprite(img, x, y, w, h, alpha=1, rot=0){
+  if (!img || !img._ok) return false;
+  CTX.save();
+  CTX.globalAlpha *= alpha;
+  CTX.translate(x, y);
+  if (rot) CTX.rotate(rot);
+  CTX.drawImage(img, -w/2, -h/2, w, h);
+  CTX.restore();
+  return true;
+}
+
 const WIND = {
   parts: [], inited: false, gust: 0, gustT: 7,
   init() {
@@ -169,6 +201,44 @@ function drawBuilding(b) {
   const x = b.x, y = b.y, w = b.w, h = b.h;
   const pal = PAL[b.side];
   const t = G.time;
+  const bimg = SPRITES.map[b.type];
+  if (bimg && bimg._ok) {
+    if (b.selected) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(178,240,110,.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 5]);
+      ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+    shadowEllipse(b.cx, b.y + b.h - 8, b.w * 0.42, b.h * 0.18, 0.22, 12);
+    const bob = b.constructing ? 0 : Math.sin(t * 0.8 + b.id) * 0.6;
+    drawSprite(bimg, b.cx, b.cy + 4 + bob, b.w * 1.05, b.h * 1.05, 1, 0);
+    // side tint for ownership
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = pal.body;
+    roundRect(ctx, x + b.w*0.18, y + b.h*0.62, b.w*0.64, b.h*0.18, 6); ctx.fill();
+    ctx.restore();
+    if (b.constructing) {
+      const p = clamp(b.progress, 0, 1);
+      ctx.save();
+      ctx.fillStyle = 'rgba(20,24,18,.45)';
+      roundRect(ctx, x + 6, y + h - 18, w - 12, 8, 4); ctx.fill();
+      ctx.fillStyle = '#9be070';
+      roundRect(ctx, x + 6, y + h - 18, (w - 12) * p, 8, 4); ctx.fill();
+      ctx.restore();
+    }
+    if (b.def.weapon) {
+      // small turret indicator
+      ctx.save(); ctx.translate(b.cx, b.cy - b.h*0.12); ctx.rotate(b.turret || 0);
+      ctx.fillStyle = '#3a3d33'; ctx.fillRect(0, -3, Math.min(28,b.w*0.28), 6);
+      ctx.restore();
+    }
+    if (b.hp < b.maxHp) { const bw = b.w - 18; healthBar(b.x + 9, b.y - 8, bw, b.hp / b.maxHp, 5, 'rgba(0,0,0,.6)'); }
+    return;
+  }
 
   if (b.selected) {
     ctx.save();
@@ -881,24 +951,29 @@ function drawUnit(u) {
   const ctx = CTX;
   const lift = u.def.flying ? (u.def.alt || 0) : 0;
   const vy = u.y - lift;
-  if (u.type === 'rifle' || u.type === 'mg' || u.type === 'rpg' || u.type === 'sniper' || u.type === 'hacker') drawInfantry(u);
-  else if (u.type === 'scout') drawScout(u);
-  else if (u.type === 'artillery') drawArtillery(u);
-  else if (u.type === 'harvester') drawHarvester(u);
-  else if (u.def.tankClass) {
-    drawTank(u);
-    if (u.def.silhouette) {
-      ctx.save(); ctx.translate(u.x, u.y); ctx.rotate(u.turret);
-      const colors = { light: '#8ee5c0', siege: '#e5bd7e', aa: '#95ceff', flame: '#ff7f4f', rail: '#ceafff', shock: '#80f5ff' };
-      ctx.fillStyle = colors[u.def.silhouette]; ctx.fillRect(-10, -10, 13, 3);
-      ctx.strokeStyle = colors[u.def.silhouette]; ctx.lineWidth = 2;
-      if (u.def.silhouette === 'aa') { for (const y of [-6, 6]) { ctx.beginPath(); ctx.moveTo(4, y); ctx.lineTo(35, y); ctx.stroke(); } }
-      if (u.def.silhouette === 'shock' || u.def.silhouette === 'rail') { ctx.beginPath(); ctx.arc(13, 0, 9, 0, TAU); ctx.stroke(); }
-      ctx.restore();
+  const img = SPRITES.map[u.type] || spriteForType(u.type, 'unit', u.def);
+  const size = u.def.flying ? Math.max(56, u.r * 3.2) : Math.max(44, u.r * 2.8);
+  const drew = drawSprite(img, u.x, vy, size, size, 1, u.def.flying ? u.facing + Math.PI/2 : 0);
+  if (!drew) {
+    if (u.type === 'rifle' || u.type === 'mg' || u.type === 'rpg' || u.type === 'sniper' || u.type === 'hacker') drawInfantry(u);
+    else if (u.type === 'scout') drawScout(u);
+    else if (u.type === 'artillery') drawArtillery(u);
+    else if (u.type === 'harvester') drawHarvester(u);
+    else if (u.def.tankClass) {
+      drawTank(u);
+      if (u.def.silhouette) {
+        ctx.save(); ctx.translate(u.x, u.y); ctx.rotate(u.turret);
+        const colors = { light: '#8ee5c0', siege: '#e5bd7e', aa: '#95ceff', flame: '#ff7f4f', rail: '#ceafff', shock: '#80f5ff' };
+        ctx.fillStyle = colors[u.def.silhouette]; ctx.fillRect(-10, -10, 13, 3);
+        ctx.strokeStyle = colors[u.def.silhouette]; ctx.lineWidth = 2;
+        if (u.def.silhouette === 'aa') { for (const y of [-6, 6]) { ctx.beginPath(); ctx.moveTo(4, y); ctx.lineTo(35, y); ctx.stroke(); } }
+        if (u.def.silhouette === 'shock' || u.def.silhouette === 'rail') { ctx.beginPath(); ctx.arc(13, 0, 9, 0, TAU); ctx.stroke(); }
+        ctx.restore();
+      }
     }
+    else if (u.type === 'heli') drawHeli(u);
+    else if (u.type === 'plane') drawPlane(u);
   }
-  else if (u.type === 'heli') drawHeli(u);
-  else if (u.type === 'plane') drawPlane(u);
   if (u.stunned > 0) {
     ctx.save(); ctx.strokeStyle = '#93ebff'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.ellipse(u.x, vy, u.r + 8, u.r + 5, G.time * 3, 0, TAU); ctx.stroke(); ctx.setLineDash([]);

@@ -6,7 +6,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const output=path.join(root,'web-dist');
 const worker=readFileSync(path.join(root,'sw.js'),'utf8');
 const files=[...new Set([...worker.matchAll(/'\.\/([^']+)'/g)].map(m=>m[1]))];
-if(!files.includes('index.html')||!files.includes('js/native.js')||!files.includes('js/renderer3d.bundle.js'))throw Error('Incomplete Android runtime manifest');
+if(!files.includes('index.html')||!files.includes('js/native.js'))throw Error('Incomplete Android runtime manifest');
 // Validate the entire explicit allowlist before replacing any previous staging payload.
 const entries=files.map(file=>{
   if(file.includes('..')||path.isAbsolute(file))throw Error('Unsafe runtime path');

@@ -57,7 +57,6 @@ function clampCamera() {
   else G.cam.y = clamp(G.cam.y, inset, WORLD_H - vh - inset);
 }
 function screenToWorld(x, y) {
-  if (window.RTS3D && window.RTS3D.active) return window.RTS3D.screenToWorld(x, y);
   return { x: G.cam.x + x / G.cam.zoom, y: G.cam.y + y / G.cam.zoom };
 }
 function centerOn(wx, wy) {
@@ -67,13 +66,13 @@ function centerOn(wx, wy) {
 }
 function zoomAt(x, y, factor) {
   const before = screenToWorld(x, y);
-  G.cam.zoom = clamp(G.cam.zoom * factor, 0.42, window.RTS3D && window.RTS3D.active ? 3.5 : 1.65);
+  G.cam.zoom = clamp(G.cam.zoom * factor, 0.42, 1.8);
   const after = screenToWorld(x, y);
   G.cam.x += before.x - after.x;
   G.cam.y += before.y - after.y;
   clampCamera();
 }
-function verticalCameraScale() { return window.RTS3D && window.RTS3D.active ? window.RTS3D.yScale : 1; }
+function verticalCameraScale() { return 1; }
 
 /* ── горизонтальный режим на телефоне ───────────────────── */
 function enterLandscape() {
@@ -331,7 +330,7 @@ function boxSelect(x1, y1, x2, y2, additive) {
   const ax = Math.min(x1, x2), bx = Math.max(x1, x2);
   const ay = Math.min(y1, y2), by = Math.max(y1, y2);
   const units = unitsOf('player').filter(u => {
-    const uy = window.RTS3D && window.RTS3D.active ? window.RTS3D.selectionY(u) : u.def.flying ? u.y - (u.def.alt || 0) : u.y;
+    const uy = u.def.flying ? u.y - (u.def.alt || 0) : u.y;
     return u.x > ax && u.x < bx && uy > ay && uy < by;
   });
   if (!units.length && !additive) { setSelection([]); return; }
@@ -459,6 +458,10 @@ function findPlayerProducer() {
 
 /* ── UI: панель, кнопки ──────────────────────────────────── */
 function setTab(tab) {
+  if (G.buildTab === tab && ui.gridTab === tab) {
+    document.querySelectorAll('#tabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    return;
+  }
   G.buildTab = tab;
   document.querySelectorAll('#tabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   rebuildBuildGrid();
@@ -466,7 +469,7 @@ function setTab(tab) {
 function rebuildBuildGrid() {
   if (G.buildTab === 'tech') { renderResearchGrid(); return; }
   const grid = $('buildGrid');
-  grid.innerHTML = '';
+  const frag = document.createDocumentFragment ? document.createDocumentFragment() : document.createElement('div');
   ui.btns = {};
   const items = TAB_ITEMS[G.buildTab] || [];
   items.forEach((type, i) => {
@@ -487,9 +490,10 @@ function rebuildBuildGrid() {
       e.preventDefault();
       cancelQueued(type);
     });
-    grid.appendChild(btn);
+    frag.appendChild(btn);
     ui.btns[type] = btn;
   });
+  if (frag.nodeType === 11) grid.replaceChildren(frag); else { grid.innerHTML=''; while (frag.firstChild) grid.appendChild(frag.firstChild); }
   ui.gridTab = G.buildTab;
   updateBuildButtons();
 }
@@ -497,7 +501,6 @@ function rebuildBuildGrid() {
 function updateBuildButtons() {
   if (G.buildTab === 'tech') { updateResearchButtons(); return; }
   if (ui.gridTab !== G.buildTab) rebuildBuildGrid();
-  const producer = findPlayerProducer();
   const cap = unitsOf('player').length >= MAX_UNITS;
   for (const type in ui.btns) {
     const btn = ui.btns[type];
@@ -526,34 +529,39 @@ function updateBuildButtons() {
       }
     }
     if (!struct && def.tech && !G.research.player[def.tech]) { disabled = true; why = 'нужно исследование'; }
-    btn.classList.toggle('disabled', disabled);
-    btn.classList.toggle('active', G.placing === type);
-    btn.title = def.desc + (disabled ? `\n${why}` : '');
+    const title = def.desc + (disabled ? `\n${why}` : '');
+    if (btn.dataset.dis !== String(disabled)) { btn.classList.toggle('disabled', disabled); btn.dataset.dis = String(disabled); }
+    const active = G.placing === type;
+    if (btn.dataset.act !== String(active)) { btn.classList.toggle('active', active); btn.dataset.act = String(active); }
+    if (btn.title !== title) btn.title = title;
+
     let old = btn.querySelector('.why');
     if (disabled && why) {
-      if (!old) {
-        old = document.createElement('span');
-        old.className = 'why';
-        btn.appendChild(old);
-      }
-      old.textContent = why;
+      if (!old) { old = document.createElement('span'); old.className = 'why'; btn.appendChild(old); }
+      if (old.textContent !== why) old.textContent = why;
     } else if (old) old.remove();
 
     const badge = btn.querySelector('.qbadge');
     const prog = btn.querySelector('.prog');
     const fill = prog ? prog.querySelector('i') : null;
     if (struct) {
-      if (badge) badge.style.display = 'none';
-      if (prog) prog.style.display = 'none';
+      if (badge && badge.style.display !== 'none') badge.style.display = 'none';
+      if (prog && prog.style.display !== 'none') prog.style.display = 'none';
     } else {
       const info = queueInfo('player', type);
       if (badge) {
-        badge.style.display = info.count ? 'block' : 'none';
-        badge.textContent = info.count;
+        const show = info.count ? 'block' : 'none';
+        if (badge.style.display !== show) badge.style.display = show;
+        const txt = String(info.count);
+        if (badge.textContent !== txt) badge.textContent = txt;
       }
       if (prog) {
-        prog.style.display = info.count ? 'block' : 'none';
-        if (fill) fill.style.width = (info.count ? Math.round(info.prog * 100) : 0) + '%';
+        const show = info.count ? 'block' : 'none';
+        if (prog.style.display !== show) prog.style.display = show;
+        if (fill && info.count) {
+          const w = (Math.round(info.prog * 100)) + '%';
+          if (fill.style.width !== w) fill.style.width = w;
+        }
       }
     }
   }
@@ -934,7 +942,7 @@ function bindInputs() {
       const arr = [...ui.ptrs.values()];
       const d = Math.max(10, dist(arr[0].x, arr[0].y, arr[1].x, arr[1].y));
       const mx = (arr[0].x + arr[1].x) / 2, my = (arr[0].y + arr[1].y) / 2;
-      const z = clamp(G.pinch.zoom * (d / G.pinch.dist), 0.42, window.RTS3D && window.RTS3D.active ? 3.5 : 1.65);
+      const z = clamp(G.pinch.zoom * (d / G.pinch.dist), 0.42, 1.8);
       G.cam.zoom = z;
       const anchor = screenToWorld(mx, my);
       G.cam.x += G.pinch.wx - anchor.x;
