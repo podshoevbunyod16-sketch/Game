@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b1d15">
+<title>ПЕСЧАНАЯ БУРЯ — тактическая RTS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+
+  <!-- ── field HUD ───────────────────────────────────────── -->
+  <div id="mission" class="panel">
+    <div class="mission-head"><span class="dot"></span>ОПЕРАЦИЯ «ПЕСЧАНАЯ БУРЯ»</div>
+    <div class="mission-task" id="missionTask">Уничтожить все постройки противника</div>
+    <div class="mission-stats">
+      <span id="clock">00:00</span>
+      <span id="threat" class="low">УГРОЗА: НИЗКАЯ</span>
+    </div>
+  </div>
+
+  <div id="messages"></div>
+
+  <div id="cursorHint"></div>
+
+  <!-- ── command sidebar ─────────────────────────────────── -->
+  <aside id="sidebar">
+    <div class="sb-top">
+      <div class="credits">
+        <span class="lbl">СРЕДСТВА</span>
+        <span id="creditsVal" class="val">6000</span>
+      </div>
+      <div class="power">
+        <span class="lbl">ЭНЕРГИЯ</span>
+        <div class="pbar"><i id="powerFill"></i></div>
+        <span id="powerVal" class="val">+6</span>
+      </div>
+    </div>
+
+    <div class="sel" id="selPanel">
+      <div class="sel-icon" id="selIcon"></div>
+      <div class="sel-info">
+        <div class="sel-name" id="selName">НЕТ ВЫБОРА</div>
+        <div class="sel-sub" id="selSub">ЛКМ — выбрать отряд</div>
+        <div class="hpbar"><i id="selHp"></i></div>
+      </div>
+    </div>
+    <div id="selActions" class="sel-actions"></div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="struct">БАЗА</button>
+      <button class="tab" data-tab="def">ОБОРОНА</button>
+      <button class="tab" data-tab="inf">ПЕХОТА</button>
+      <button class="tab" data-tab="veh">ТЕХНИКА</button>
+      <button class="tab" data-tab="air">АВИА</button>
+    </div>
+
+    <div class="build-grid" id="buildGrid"></div>
+
+    <div class="sb-bottom">
+      <canvas id="minimap" width="320" height="256"></canvas>
+      <div class="mini-label">ТАКТИЧЕСКАЯ КАРТА</div>
+    </div>
+
+    <div class="sysbtns">
+      <button id="btnPause" title="Пауза (P)">❚❚</button>
+      <button id="btnSound" title="Звук (M)">SFX</button>
+      <button id="btnHelp" title="Справка (F1)">?</button>
+    </div>
+  </aside>
+
+  <button id="sideToggle" title="Открыть панель строительства" aria-label="Панель строительства">◀</button>
+
+  <div id="touchbar">
+    <button id="tbBuild">СТРОИТЬ</button>
+    <button id="tbSelectAll">ВСЕ</button>
+    <button id="tbStop">СТОП</button>
+    <button id="tbBase">БАЗА</button>
+  </div>
+
+  <!-- ── briefing screen ─────────────────────────────────── -->
+  <div id="menu" class="screen">
+    <div class="menu-inner">
+      <div class="classbar">// СОВЕРШЕННО СЕКРЕТНО &nbsp;·&nbsp; УРОВЕНЬ ДОСТУПА: ОМЕГА //</div>
+      <div class="title-wrap">
+        <h1>ПЕСЧАНАЯ<br><span>БУРЯ</span></h1>
+        <div class="subtitle">ТАКТИЧЕСКАЯ КОМАНДНАЯ ИГРА · 100% ОФЛАЙН</div>
+      </div>
+
+      <div class="brief">
+        <div class="brief-col">
+          <h3>БОЕВАЯ ЗАДАЧА</h3>
+          <p>Противник закрепился в северо-восточном секторе. Разверните базу, наладьте снабжение, соберите ударный кулак и сотрите все вражеские постройки с лица пустыни.</p>
+          <h3>ЭКОНОМИКА</h3>
+          <p>Харвестер возит ресурсы с месторождений на центр снабжения. Электростанции дают энергию: без неё производство замедлится, а башни станут стрелять реже.</p>
+          <h3>АРСЕНАЛ</h3>
+          <p>Арсенал открывает снайперов, ракетные танки, САУ и тяжёлые танки. Ремонтный цех восстанавливает технику рядом с собой.</p>
+        </div>
+        <div class="brief-col">
+          <h3>УПРАВЛЕНИЕ</h3>
+          <ul>
+            <li><b>ЛКМ</b> — выбор, рамка выделения, размещение</li>
+            <li><b>ПКМ</b> — движение / атака / точка сбора</li>
+            <li><b>WASD</b> или <b>стрелки</b> — камера, <b>колесо</b> — зум</li>
+            <li><b>1…6</b> — постройки, <b>Ctrl+A</b> — все войска</li>
+            <li><b>P</b> — пауза, <b>M</b> — звук, <b>F1</b> — справка</li>
+            <li>Мобильные: тап — выбор/приказ, свайп — камера, 2 пальца — зум</li>
+            <li>Выберите завод/казармы и тапните пустое место — там встанет флаг сбора</li>
+            <li>Телефон держите горизонтально — игра разворачивается на весь экран</li>
+            <li>Кнопка <b>«СТРОИТЬ»</b> внизу открывает панель: выберите здание и тапните по карте</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="diff">
+        <span>СЛОЖНОСТЬ</span>
+        <button data-diff="easy">ЛЕГКО</button>
+        <button data-diff="normal" class="on">НОРМА</button>
+        <button data-diff="hard">СЛОЖНО</button>
+      </div>
+
+      <button id="startBtn" class="bigbtn"><span>НАЧАТЬ ОПЕРАЦИЮ</span></button>
+      <div class="footnote">Вся графика, анимация и звук синтезируются в браузере. Интернет не нужен.</div>
+    </div>
+  </div>
+
+  <!-- ── help ───────────────────────────────────────────── -->
+  <div id="help" class="screen hidden">
+    <div class="modal">
+      <h2>СПРАВКА</h2>
+      <div class="help-cols">
+        <div>
+          <h3>УПРАВЛЕНИЕ</h3>
+          <p><b>WASD / стрелки</b> — прокрутка карты<br>
+          <b>Колесо / + −</b> — приближение<br>
+          <b>ЛКМ</b> — выбрать юнита или здание<br>
+          <b>ЛКМ + протяжка</b> — выделить группу<br>
+          <b>Двойной клик</b> — все юниты этого типа на экране<br>
+          <b>ПКМ</b> — идти / атаковать / собирать<br>
+          <b>ПКМ по заводу</b> — точка сбора (флаг)<br>
+          <b>Телефон:</b> выберите завод и тапните по пустому месту — появится флаг, куда поедут новые юниты. Кнопка «ТОЧКА СБОРА» делает то же самое.<br>
+          <b>1…6</b> — кнопки строительства<br>
+          <b>Ctrl+A</b> — выделить всю армию<br>
+          <b>P</b> — пауза, <b>M</b> — звук, <b>Esc</b> — отмена</p>
+        </div>
+        <div>
+          <h3>БОЙ</h3>
+          <p><b>Стрелки</b> и <b>пулемётчики</b> эффективны против пехоты, <b>РПГ</b>, <b>ракетные танки</b> и <b>танки</b> — против техники и строений. <b>Снайперы</b> бьют издалека, <b>САУ</b> накрывает площадь, а <b>тяжёлый танк</b> держит удар. Держите танки впереди пехоты, а РПГ и САУ — позади.<br><br>
+          <b>Пулемётные вышки</b> дешёвы и косят пехоту, <b>турели</b> универсальны, <b>ракетные башни</b> бьют технику на дальней дистанции. <b>Арсенал</b> открывает продвинутую технику и <b>авиацию</b> — вертолёты и самолёты летают над препятствиями. <b>Ремонтный цех</b> лечит машины рядом. Электростанции питают производство — следите за индикатором энергии.<br><br>
+          <b>Хакер:</b> двойной клик или тап — меню. «Красть деньги» даёт доход, «Захватить здание» — выберите вражескую постройку и удерживайте хакера рядом 7 секунд. <b>Ядерная шахта</b> после зарядки бьёт по выбранной точке. <b>Туман войны</b> скрывает всё вне обзора ваших войск и запоминает разведанную местность.</p>
+        </div>
+      </div>
+      <div class="help-foot">
+        <button id="helpClose" class="bigbtn small"><span>ПОНЯТНО</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── hacker menu ────────────────────────────────────── -->
+  <div id="hackerMenu" class="screen hidden">
+    <div class="modal hacker">
+      <h2>ХАКЕР</h2>
+      <p class="hacker-sub" id="hackerMenuSub">Взлом сети. Выберите режим для этого юнита.</p>
+      <div class="hacker-opts">
+        <button data-hack="steal" class="hack-opt">
+          <b>КРАСТЬ ДЕНЬГИ</b>
+          <span>Пассивный доход +$1,6/с. Рядом с вражескими зданиями — до +$5/с.</span>
+        </button>
+        <button data-hack="capture" class="hack-opt">
+          <b>ЗАХВАТИТЬ ЗДАНИЕ</b>
+          <span>После выбора тапните по вражеской постройке. Хакер подойдёт и перехватит контроль.</span>
+        </button>
+        <button data-hack="off" class="hack-opt danger">
+          <b>ОТКЛОНИТЬ</b>
+          <span>Отключить режим и вернуть обычное управление.</span>
+        </button>
+      </div>
+      <button id="hackerClose" class="bigbtn small"><span>ЗАКРЫТЬ</span></button>
+    </div>
+  </div>
+
+  <!-- ── end screen ─────────────────────────────────────── -->
+  <div id="endScreen" class="screen hidden">
+    <div class="modal end">
+      <div class="end-stamp" id="endStamp">ОПЕРАЦИЯ ЗАВЕРШЕНА</div>
+      <h2 id="endTitle">ПОБЕДА</h2>
+      <p id="endText">База противника уничтожена.</p>
+      <div class="end-stats" id="endStats"></div>
+      <button id="againBtn" class="bigbtn"><span>НОВАЯ ОПЕРАЦИЯ</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ── landscape prompt (phones held vertically) ────────── -->
+<div id="rotateHint">
+  <div class="rot-phone"><i></i></div>
+  <div class="rot-title">ПОВЕРНИТЕ УСТРОЙСТВО</div>
+  <div class="rot-text">Игра рассчитана на горизонтальный экран.<br>Поверните телефон набок для полного обзора поля боя.</div>
+  <div class="rot-actions">
+    <button id="rotGo" class="rot-btn">ВО ВЕСЬ ЭКРАН</button>
+    <button id="rotSkip" class="rot-btn secondary">ИГРАТЬ ТАК</button>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
