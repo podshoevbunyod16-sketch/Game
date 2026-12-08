@@ -168,6 +168,8 @@ __assert(G.cam.x === camBefore && rifle.order.kind === 'idle', 'selection does n
 __virtualMs += 500;
 G.cam.x = 500;
 pointer('pointerdown', 300, 300);
+pointer('pointermove',303,302);
+__assert(G.cam.x === 500 && !G.drag.moved, 'tap jitter does not drag camera');
 for (let i = 1; i <= 15; i++) pointer('pointermove', 300 + i * 2, 300);
 __assert(G.drag.moved && G.cam.x < 500, 'slow swipe accumulates distance and pans camera');
 pointer('pointerup', 330, 300);
@@ -177,6 +179,8 @@ pointer('pointerdown', 300, 300, 81); pointer('pointerdown', 400, 300, 82);
 pointer('pointermove', 450, 300, 82); pointer('pointerup', 450, 300, 82); pointer('pointerup', 300, 300, 81);
 __assert(rifle.order.kind === 'idle', 'pinch never issues command on release');
 G.touchCommand = false;
+pointer('pointerdown',300,300); pointer('lostpointercapture',300,300);
+__assert(!G.drag && !G.dragBox && !G.pinch && !ui.ptrs.size, 'lost pointer capture clears sticky gesture state');
 renderFrame(); updateHUD(true);
 
 // Actual terrain variants change obstacles/resources, not just labels.
