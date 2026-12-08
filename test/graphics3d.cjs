@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage(); page.setDefaultTimeout(60000);
     page.on('pageerror', error => errors.push(String(error)));
-    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text() + ' @ ' + message.location().url); });
     const url = process.env.RTS_URL || 'http://localhost:8000';
     page.on('request', request => { if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== new URL(url).origin) external.push(request.url()); });
     await page.goto(url); await page.waitForFunction(() => G.ready);
