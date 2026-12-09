@@ -24,6 +24,8 @@
   </div>
 
   <div id="messages"></div>
+  <button id="resumeGame" hidden>▶ ПРОДОЛЖИТЬ</button>
+  <output id="performanceInfo" hidden aria-live="off"></output>
 
   <div id="cursorHint"></div>
 
@@ -69,6 +71,7 @@
 
     <div class="sysbtns">
       <button id="btnPause" title="Пауза (P)">❚❚</button>
+      <button id="btnPerformance" title="Диагностика FPS и отрисовки">FPS</button>
       <button id="btnSound" title="Звук (M)">SFX</button>
       <button id="btnMenu" title="В меню подготовки (при новом старте текущая партия будет заменена)">МЕНЮ</button>
       <button id="btnHelp" title="Справка (F1)">?</button>
@@ -79,13 +82,13 @@
 
   <div id="touchbar">
     <button id="tbBuild">СТРОИТЬ</button>
-    <button id="tbSelectAll">ВСЕ</button>
+    <button id="tbSelectAll" aria-controls="tacticalDock" aria-expanded="false">ВСЕ</button>
     <button id="tbStop">СТОП</button>
     <button id="tbBase">БАЗА</button>
   </div>
 
-  <div id="tacticalDock" aria-label="Управление отрядами">
-    <div class="dock-head"><span class="live-dot"></span><span id="doctrineLabel">ТАКТИЧЕСКИЙ КАНАЛ</span><span id="armyCount">0 / 70</span><button id="btnDockToggle" aria-expanded="true" aria-controls="tacticalDock" title="Свернуть или открыть управление отрядами">ОТРЯДЫ ▾</button></div>
+  <div id="tacticalDock" hidden aria-label="Управление отрядами">
+    <div class="dock-head"><span class="live-dot"></span><span id="doctrineLabel">ТАКТИЧЕСКИЙ КАНАЛ</span><span id="armyCount">0 / 70</span><button id="btnDockToggle" aria-expanded="false" aria-controls="tacticalDock" title="Свернуть или открыть управление отрядами">ОТРЯДЫ ▾</button></div>
     <div class="dock-body">
       <div class="army-filters">
         <button data-select="inf" title="Выделить боевую пехоту">Пехота <b>0</b></button>
@@ -126,6 +129,10 @@
         <div class="cfg-note"><span class="cfg-k">04 / РЕЖИМ</span><span class="cfg-v">2D FAST · БЕЗ 3D</span></div>
         <small id="graphicsStatus">Оптимизировано для телефона: быстрый 2D-рендер, меньше лагов.</small>
       </div>
+      <label class="performance-setting">ПРОИЗВОДИТЕЛЬНОСТЬ
+        <select id="performanceMode"><option value="auto">Авто · APK 30 кадров/с</option><option value="quality">Чёткость · до 60 кадров/с</option><option value="economy">Экономичный · 30 кадров/с</option></select>
+        <span id="performanceNote">Модели отрисованы заранее · без тяжёлой 3D-сцены на телефоне</span>
+      </label>
       <div class="diff">
         <span>СЛОЖНОСТЬ</span>
         <button data-diff="easy">ЛЕГКО</button>
@@ -226,6 +233,7 @@
 <script src="js/native.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/ai.js"></script>
+<script src="js/hd-catalog.js"></script>
 <script src="js/render.js"></script>
 <script src="js/main.js"></script>
 <script src="js/offline.js"></script>

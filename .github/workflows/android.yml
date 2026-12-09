@@ -67,3 +67,4 @@ jobs:
           node tools/ci-run.mjs npm run test:3d
           node tools/ci-run.mjs npm run test:3d:mobile
           node tools/ci-run.mjs npm run test:regressions
+          node tools/ci-run.mjs npm run test:android-host

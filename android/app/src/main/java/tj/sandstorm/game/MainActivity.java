@@ -20,7 +20,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
-/** Offline Android host. WebGL/UI remain web code; collision separation uses the NDK library. */
+/** Offline Canvas host with pre-rendered model atlases; optional bounded NDK computation bridge. */
 public final class MainActivity extends Activity {
     private static final String ROOT = "https://appassets.androidplatform.net/assets/game/";
     private WebView view;
@@ -39,6 +39,7 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         view = new WebView(this);
         view.setBackgroundColor(0xff091523);
+        view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         final WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);

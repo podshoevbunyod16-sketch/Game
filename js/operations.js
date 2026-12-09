@@ -179,14 +179,8 @@ function bindOperationsUI() {
   $('mapSelect').value = G.map; $('mapIntel').textContent = MAPS[G.map].desc;
   $('mapSelect').addEventListener('change', e => { G.map = e.target.value; $('mapIntel').textContent = MAPS[G.map].desc; });
   document.querySelectorAll('[data-select]').forEach(b => b.addEventListener('click', () => selectCategory(b.dataset.select)));
-  const dock = $('tacticalDock'), toggle = $('btnDockToggle');
-  const setDockCollapsed = collapsed => {
-    dock.classList.toggle('dock-collapsed', collapsed);
-    toggle.setAttribute('aria-expanded', String(!collapsed));
-    toggle.textContent = collapsed ? 'ОТРЯДЫ ▴' : 'ОТРЯДЫ ▾';
-  };
-  setDockCollapsed(!!window.matchMedia?.('(pointer: coarse), (max-height: 560px)').matches);
-  toggle.addEventListener('click', () => setDockCollapsed(!dock.classList.contains('dock-collapsed')));
+  setArmyPanelOpen(false);
+  $('btnDockToggle').addEventListener('click', () => setArmyPanelOpen(false));
   $('btnSelectMode').addEventListener('click', () => { G.touchSelect = !G.touchSelect; G.touchCommand = false; updateTacticalHUD(); });
   $('btnCommandMode').addEventListener('click', () => {
     if (!playerSelection().some(e => e.kind === 'unit')) { notify('Сначала выберите отряд', 'warn'); return; }
@@ -211,4 +205,14 @@ function updateTacticalHUD() {
     b.classList.toggle('active', units.length > 0 && units.every(u => G.selection.includes(u.id)));
   });
   if (G.hackerMenu) { const u = byId(G.hackerMenu); if (!u || u.dead) closeHackerMenu(); else refreshHackerMenu(); }
+}
+
+// A hidden panel has no layout or hit-test box, regardless of responsive widths.
+function setArmyPanelOpen(open) {
+  const dock = $('tacticalDock');
+  dock.hidden = !open;
+  dock.classList.remove('dock-collapsed');
+  $('tbSelectAll').setAttribute('aria-expanded', String(open));
+  $('btnDockToggle').setAttribute('aria-expanded', String(open));
+  $('btnDockToggle').textContent = 'СВЕРНУТЬ ▾';
 }

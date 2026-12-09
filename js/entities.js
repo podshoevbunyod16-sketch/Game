@@ -648,6 +648,8 @@ function entityAt(wx, wy, filter) {
   for (const e of G.entities) {
     if (e.dead || e.kind === 'pile') continue;
     if (filter && !filter(e)) continue;
+    const modelDistance = window.RTSModelHitDistance?.(e, wx, wy);
+    if (modelDistance != null) { if (modelDistance < bestD) { bestD = modelDistance; best = e; } continue; }
     let d;
     if (e.kind === 'building') {
       if (pointInRect(wx, wy, e.x, e.y, e.w, e.h)) d = 0;

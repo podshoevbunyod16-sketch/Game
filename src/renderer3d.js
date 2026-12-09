@@ -794,3 +794,5 @@ function bindControls(){
   updateStatus();
 }
 window.addEventListener('load',bindControls);
+
+export { vehicle, building, loadSurfaceMaps };

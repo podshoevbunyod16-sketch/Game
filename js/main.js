@@ -66,7 +66,7 @@ function centerOn(wx, wy) {
 }
 function zoomAt(x, y, factor) {
   const before = screenToWorld(x, y);
-  G.cam.zoom = clamp(G.cam.zoom * factor, 0.42, 1.8);
+  G.cam.zoom = clamp(G.cam.zoom * factor, 0.42, 2.8);
   const after = screenToWorld(x, y);
   G.cam.x += before.x - after.x;
   G.cam.y += before.y - after.y;
@@ -98,7 +98,7 @@ function enterLandscape() {
 function initGame() {
   const canvas = $('view');
   G.canvas = canvas;
-  G.ctx = canvas.getContext('2d');
+  G.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
@@ -108,7 +108,7 @@ function initGame() {
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
     G.view = { w, h, dpr };
-    G.ctx = canvas.getContext('2d');
+    G.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
     if (G.running || G.ready) clampCamera();
   }
   G.resize = resize;
@@ -118,6 +118,7 @@ function initGame() {
   document.addEventListener('webkitfullscreenchange', () => setTimeout(() => { G.frameAvg = 16.7; resize(); }, 220));
   resize();
 
+  applyPerformanceMode('auto');
   bindInputs();
   bindUI();
   initMinimap();
@@ -138,11 +139,13 @@ function initGame() {
   }, 80);
 
   requestAnimationFrame(loop);
-  setInterval(() => { if (G.running) drawMinimap(); }, 180);
+  // Minimap scheduling lives only in loop(); no duplicate hidden-panel timer.
 }
 
 /* ── новая партия ────────────────────────────────────────── */
 function startGame(diff) {
+  window.RTSModelCache?.reset();
+  setArmyPanelOpen(false);
   if (!G.ready) return;
   if (G.map !== G.terrainMap) buildTerrain();
   G.research = { player: {}, enemy: {} }; G.researchQueue = { player: null, enemy: null };
@@ -212,7 +215,7 @@ function startGame(diff) {
   initAI();
   recalcPower();
   setSelection([]);
-  G.cam.zoom = window.innerWidth < 700 ? 0.62 : 0.82;
+  G.cam.zoom = window.innerWidth < 700 ? 0.85 : 0.95;
   centerOn(PLAYER_BASE.x, PLAYER_BASE.y);
   WIND.init();
 
@@ -330,7 +333,7 @@ function boxSelect(x1, y1, x2, y2, additive) {
   const ax = Math.min(x1, x2), bx = Math.max(x1, x2);
   const ay = Math.min(y1, y2), by = Math.max(y1, y2);
   const units = unitsOf('player').filter(u => {
-    const uy = u.def.flying ? u.y - (u.def.alt || 0) : u.y;
+    const uy = window.RTSModelSelectionY ? window.RTSModelSelectionY(u) : u.y - (u.def.alt || 0);
     return u.x > ax && u.x < bx && uy > ay && uy < by;
   });
   if (!units.length && !additive) { setSelection([]); return; }
@@ -864,7 +867,11 @@ function bindUI() {
     $('menu').classList.remove('hidden');
   });
   bindOperationsUI();
-  $('tbSelectAll').addEventListener('click', () => { selectAllArmy(); });
+  $('resumeGame').addEventListener('click', () => { if(G.paused){ G.paused=false; $('btnPause').textContent='❚❚'; $('btnPause').classList.remove('off'); $('resumeGame').hidden=true; } });
+  $('performanceMode').addEventListener('change', e => applyPerformanceMode(e.target.value));
+  $('btnPerformance').addEventListener('click', () => { $('performanceInfo').hidden = !$('performanceInfo').hidden; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.running) G.paused = true; lastFrame = 0; });
+  $('tbSelectAll').addEventListener('click', () => { const open = $('tacticalDock').hidden; selectAllArmy(); setArmyPanelOpen(open); });
   $('tbStop').addEventListener('click', () => { stopUnits(playerSelection().filter(x => x.kind === 'unit')); });
   $('tbBase').addEventListener('click', () => {
     const c = buildingsOf('player').find(b => b.type === 'command') || buildingsOf('player')[0];
@@ -942,7 +949,7 @@ function bindInputs() {
       const arr = [...ui.ptrs.values()];
       const d = Math.max(10, dist(arr[0].x, arr[0].y, arr[1].x, arr[1].y));
       const mx = (arr[0].x + arr[1].x) / 2, my = (arr[0].y + arr[1].y) / 2;
-      const z = clamp(G.pinch.zoom * (d / G.pinch.dist), 0.42, 1.8);
+      const z = clamp(G.pinch.zoom * (d / G.pinch.dist), 0.42, 2.8);
       G.cam.zoom = z;
       const anchor = screenToWorld(mx, my);
       G.cam.x += G.pinch.wx - anchor.x;
@@ -1354,7 +1361,7 @@ function updateQuality(frameMs, now) {
   else if (avg < 15.5 && q < 1) q = Math.min(1, q + 0.05);
   if (q === G.quality) return;
   G.quality = q;
-  const wantCap = q < 0.5 ? 1.2 : q < 0.75 ? 1.5 : 2;
+  const wantCap = Math.min(G.maxDpr || 2, q < 0.5 ? 1 : q < 0.75 ? 1.25 : 2);
   const cap = Math.round(900 * (0.5 + 0.5 * q));
   if (G.particles.length > cap) G.particles.length = cap;
   if (wantCap !== G.dprCap) {
@@ -1364,29 +1371,57 @@ function updateQuality(frameMs, now) {
 }
 function loop(now) {
   requestAnimationFrame(loop);
+  if (document.hidden) { lastFrame = 0; return; }
   if (!lastFrame) lastFrame = now;
+  if (now - lastFrame < 1000 / (G.frameLimit || 60) - .7) return;
   const rawDt = (now - lastFrame) / 1000;
   lastFrame = now;
-  if (G.running && rawDt > 0 && rawDt < 0.3) updateQuality(rawDt * 1000, now);
+  if (G.running && rawDt > 0 && rawDt < 0.3) updateQuality(rawDt * 1000 * (G.frameLimit || 60) / 60, now);
   const dt = Math.min(rawDt, 0.05);
 
+  $('resumeGame').hidden = !(G.running && G.paused && !G.over);
   if (G.running) {
     updateCamera(dt);
     if (!G.paused && !G.over) {
+      const simulationStart = performance.now();
       updateWorld(dt);
       updateAI(dt);
       WIND.update(dt);
       G.alert = Math.max(0, G.alert - dt);
       pruneSelection();
       checkEndState();
+      G.simulationMs = performance.now() - simulationStart;
     }
+    const renderStart = performance.now();
     renderFrame();
+    G.renderMs = performance.now() - renderStart;
     drawSelectionBox();
     if (now - ui.miniT > 120) { ui.miniT = now; if (!$('app').classList.contains('sidebar-hidden')) drawMinimap(); }
     if (now - ui.hudT * 1000 > 100) updateHUD();
+    if (now - (ui.perfT || 0) > 1000) { ui.perfT = now; updatePerformanceInfo(rawDt); }
     if (now - (ui.buildT || 0) > 250) { ui.buildT = now; updateBuildButtons(); }
   }
 }
 
 /* ── старт ───────────────────────────────────────────────── */
 window.addEventListener('load', initGame);
+
+function applyPerformanceMode(mode) {
+  window.RTSModelCache?.reset();
+  G.performanceMode = mode;
+  G.androidHost = window.location?.hostname === 'appassets.androidplatform.net';
+  const constrained = mode === 'economy' || (mode === 'auto' && G.androidHost);
+  G.frameLimit = constrained ? 30 : 60;
+  G.maxDpr = mode === 'quality' ? 2 : mode === 'economy' ? 1 : 1.5;
+  G.dprCap = G.maxDpr;
+  G.simpleFX = mode !== 'quality';
+  G.frameAvg = 16.7; G.quality = 1;
+  if (G.resize) G.resize();
+}
+function updatePerformanceInfo(dt) {
+  const out = $('performanceInfo');
+  if (out.hidden) return;
+  const native = window.RTSNative;
+  out.textContent = (G.androidHost ? 'Android WebView' : 'Браузер') + ' · ' + Math.round(1 / Math.max(.001,dt)) + '/' + G.frameLimit + ' FPS · DPR ' + G.view.dpr.toFixed(2) + ' · ' + G.performanceMode + '\n' +
+    'Модели ' + Math.round((window.RTSModelCache?.bytes||0)/1048576) + ' МиБ · рендер ' + Math.round(G.renderMs || 0) + ' мс · симуляция ' + Math.round(G.simulationMs || 0) + ' мс · JNI ' + (native?.enabled ? 'вкл' : 'выкл') + '\n' + navigator.userAgent;
+}
