@@ -23,18 +23,32 @@ const {chromium} = require('playwright');
     const state = await page.evaluate(()=>{
       G.running=false;G.paused=false;G.ai=null;G.particles=[];G.projectiles=[];G.shockArcs=[];
       const target=spawnUnit('heavy_tank','enemy',1550,1500);target.hp=10000;target.maxHp=10000;
-      for(const [i,type] of ['rifle','tank','rocket_tank','plane','flame_tank','artillery'].entries()){
+      const shooters=['rifle','tank','rocket_tank','plane','flame_tank','artillery'].map((type,i)=>{
         const shooter=spawnUnit(type,'player',1250,1400+i*35);
         spawnProjectile(shooter,target,shooter.x,shooter.y);
-      }
+        return {type,id:shooter.id};
+      });
       updateProjectiles(.05);
-      const kinds=[...new Set(G.projectiles.map(p=>p.kind))];
+      const projectiles=shooters.map(shooter=>{
+        const shots=G.projectiles.filter(p=>p.shooter===shooter.id);
+        return {type:shooter.type,count:shots.length,kind:shots[0]?.kind,visual:shots[0]?.visual,weapon:shots[0]?.weapon};
+      });
       const tower=spawnBuilding('shock_tower','player',1350,1600);tower.aimId=target.id;
       tower.turret=Math.atan2(target.y-tower.cy,target.x-tower.cx);tower.cooldown=0;
       const hp=target.hp;updateBuildings(.01);
-      return {kinds,shock:target.hp<hp,arcs:G.shockArcs.length};
+      return {projectiles,shock:target.hp<hp,arcs:G.shockArcs.length};
     });
-    for(const kind of ['bullet','shell','rocket','bomb','flame']) assert(state.kinds.includes(kind), 'projectile kind '+kind);
+    // `kind` drives flight/impact; `visual` identifies the presentation. Aircraft
+    // use shell damage with a bomb visual, not a separate ballistic kind "bomb".
+    const expected=[
+      {type:'rifle',count:1,kind:'bullet',visual:'bullet',weapon:'bullet'},
+      {type:'tank',count:1,kind:'shell',visual:'shell',weapon:'shell'},
+      {type:'rocket_tank',count:1,kind:'rocket',visual:'rocket',weapon:'rocket'},
+      {type:'plane',count:1,kind:'shell',visual:'bomb',weapon:'shell'},
+      {type:'flame_tank',count:1,kind:'flame',visual:'flame',weapon:'shell'},
+      {type:'artillery',count:1,kind:'shell',visual:'artillery',weapon:'shell'}
+    ];
+    assert.deepEqual(state.projectiles,expected,'each unit preserves its flight, visual and damage types after updating');
     assert(state.shock && state.arcs>0,'shock tower works');
     await context.close();
     assert.deepEqual(errors,[]);
