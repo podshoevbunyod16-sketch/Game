@@ -4,10 +4,10 @@
   let bridge = null;
   try { if (window.AndroidRTS && window.AndroidRTS.isAvailable()) bridge = window.AndroidRTS; } catch (_) { /* native library unavailable */ }
   const api = {
-    available: !!bridge, calls: 0, lastMilliseconds: 0, error: '',
+    available: !!bridge, enabled: false, setEnabled(value) { this.enabled = !!value && !!bridge; }, calls: 0, lastMilliseconds: 0, error: '',
     separate(units) {
       // Serialization/bridge overhead can exceed the JS loop for tiny armies.
-      if (!bridge || units.length < 32 || units.length > 256) return false;
+      if (!api.enabled || !bridge || units.length < 32 || units.length > 256) return false;
       try {
         const started = performance.now();
         const packed = units.map(u => [u.x,u.y,u.r,u.def.flying?1:0].join(',')).join(';');
@@ -17,7 +17,7 @@
         result.forEach((p,i) => { units[i].x=p[0]; units[i].y=p[1]; });
         api.calls++; api.lastMilliseconds = performance.now()-started; return true;
       } catch (error) {
-        api.error = String(error.message || error); bridge = null; api.available = false; return false;
+        api.error = String(error.message || error); bridge = null; api.available = false; api.enabled = false; return false;
       }
     }
   };

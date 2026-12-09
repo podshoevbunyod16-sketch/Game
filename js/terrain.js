@@ -715,7 +715,8 @@ function buildTerrain() {
   tctx.fillStyle = 'rgba(12,16,8,.18)'; tctx.fillRect(0, 0, 320, 256);
 
   const decals = document.createElement('canvas');
-  decals.width = WORLD_W; decals.height = WORLD_H;
+  decals.width = WORLD_W / 2; decals.height = WORLD_H / 2;
+  decals.getContext('2d').scale(.5,.5);
 
   G.terrain = canvas; G.thumb = thumb; G.decals = decals;
   G.terrainCanvas = canvas;

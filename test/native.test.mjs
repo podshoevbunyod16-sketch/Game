@@ -35,8 +35,11 @@ try{
   const context=bridge=>{const window={AndroidRTS:bridge};vm.runInNewContext(source,{window,performance:{now:()=>0}});return window.RTSNative;};
   assert(!context(undefined).separate(units()),'browser JS fallback');
   const native=context({isAvailable:()=>true,separate:packed=>JSON.stringify(reference(packed.split(';').map(p=>{const[x,y,r,air]=p.split(',').map(Number);return{x,y,r,air};})))});
+  assert(!native.separate(units()) && native.calls===0, 'JNI is opt-in, avoiding synchronous WebView overhead by default');
+  native.setEnabled(true);
   assert(native.separate(units())&&native.calls===1,'actual bridge commits a complete valid result');
   const invalid=context({isAvailable:()=>true,separate:()=>JSON.stringify([...Array(31).fill([200,200]),[NaN,200]])});
+  invalid.setEnabled(true);
   const snapshot=units(),before=JSON.stringify(snapshot);assert(!invalid.separate(snapshot));assert.equal(JSON.stringify(snapshot),before,'no partial updates on invalid bridge response');assert(!invalid.available);
   console.log(`NATIVE OK: C++17 compiled, ${cases.length} deterministic parity cases, malformed-input rejection and atomic Android bridge fallback`);
 }finally{rmSync(dir,{recursive:true,force:true});}

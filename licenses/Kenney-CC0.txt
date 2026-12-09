@@ -1,10 +1,10 @@
-	
+
 
 	Castle Kit (2.0)
 
 	Created/distributed by Kenney (www.kenney.nl)
 	Creation date: 27-03-2024 13:37
-	
+
 			------------------------------
 
 	License: (Creative Commons Zero, CC0)
@@ -20,9 +20,15 @@
 	• Donate  : www.kenney.nl/donate
 
 	• Patreon : patreon.com/kenney
-	
+
 	Follow on social media for updates:
 
 	• Twitter:   twitter.com/KenneyNL
 	• Instagram: instagram.com/kenney_nl
 	• Mastodon:  mastodon.gamedev.place/@kenney
+
+Additional provenance for Tower Defense model and palette:
+https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/README.md
+Pinned mirror README states: "All art is Kenney's, released under Creative Commons Zero (see LICENSE.txt)."
+Files: 3d/tower-defense/weapon-turret.glb and 3d/tower-defense/Textures/colormap.png.
+Derived use: upper assembly of ordinary turret, rendered into local PNG atlases.

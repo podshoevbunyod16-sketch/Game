@@ -36,6 +36,61 @@ function drawSprite(img, x, y, w, h, alpha=1, rot=0){
   return true;
 }
 
+// PNG atlases are prepared offline from detailed 3D models; never create WebGL in the APK.
+const MODEL_IMAGES = new Map();
+let MODEL_DECODED_BYTES=0;
+function releaseModelImage(key,image){image.onload=image.onerror=null;image.removeAttribute?.('src');MODEL_IMAGES.delete(key);MODEL_DECODED_BYTES-=image._bytes||0;}
+window.RTSModelCache={
+  reset(){for(const [key,image]of MODEL_IMAGES)releaseModelImage(key,image);},
+  get bytes(){return MODEL_DECODED_BYTES;}
+};
+function drawBakedModel(e) {
+  const key=e.type+':'+e.side, meta=window.RTSModelCatalog?.[key];
+  if(!meta || typeof Image==='undefined')return false;
+  let image=MODEL_IMAGES.get(key);
+  if(!image){
+    const budget=(G.performanceMode==='quality'?64:32)*1024*1024;
+    for(const [oldKey,old]of MODEL_IMAGES){if(MODEL_DECODED_BYTES+meta.decodedBytes<=budget)break;if(G.time-old._used>3)releaseModelImage(oldKey,old);}
+    // Do not trade an Android memory crash for graphics; use the procedural fallback when full.
+    if(MODEL_DECODED_BYTES+meta.decodedBytes>budget)return false;
+    image=new Image();image._bytes=meta.decodedBytes;image._used=G.time;MODEL_DECODED_BYTES+=meta.decodedBytes;image.decoding='async';image.onload=()=>{image._ok=true;};image.onerror=()=>{image._bad=true;};image.src='assets/hd/'+meta.file;MODEL_IMAGES.set(key,image);
+  }
+  image._used=G.time;
+  if(!image._ok)return false;
+  const b=e.kind==='building',x=b?e.cx:e.x,y=(b?e.cy:e.y)-(e.def.alt||0);
+  const ctx=CTX;
+  const phase=meta.phases>1&&e.moving?1+(Math.floor((e.walk||0)*.6)%2):0;
+  const frame=angle=>((Math.round((angle||0)/TAU*meta.frames)%meta.frames)+meta.frames)%meta.frames;
+  const paint=(angle,layer,dx=0,dy=0)=>{
+    const r=meta.rects[(phase*meta.layers+layer)*meta.frames+frame(angle)],scale=meta.span/meta.cell;
+    ctx.drawImage(image,r.x,r.y,r.w,r.h,x+r.ox+dx,y+r.oy+dy,r.w*scale,r.h*scale);
+  };
+  shadowEllipse(x,(b?e.cy:e.y)+5,b?e.w*.4:e.r*1.15,b?e.h*.22:e.r*.65,.22,6);
+  ctx.save();if(b&&e.constructing)ctx.globalAlpha=.35+.65*e.progress;
+  paint(b?0:e.facing,0);
+  if(meta.layers>1){const offset=b?0:-3;paint(e.turret??e.facing,1,Math.cos(e.facing||0)*offset,Math.sin(e.facing||0)*offset*.93);}
+  if(e.muzzle>0 && !(e.def.weapon||e.def).shock){const a=e.turret??e.facing??0;drawMuzzleFlash(x+Math.cos(a)*(e.def.barrel||30),y+Math.sin(a)*(e.def.barrel||30)-8,a,.65);}
+  if(e.type==='heli'){
+    ctx.strokeStyle='#b4bfab66';ctx.lineWidth=2;const a=G.time*35;
+    for(let i=0;i<2;i++){const angle=a+i*Math.PI/2;ctx.beginPath();ctx.moveTo(x-Math.cos(angle)*31,y-13-Math.sin(angle)*28);ctx.lineTo(x+Math.cos(angle)*31,y-13+Math.sin(angle)*28);ctx.stroke();}
+  }
+  ctx.restore();RENDER_STATS.modelDraws++;return true;
+}
+
+function bakedModelBounds(e) {
+  const key=e.type+':'+e.side,meta=window.RTSModelCatalog?.[key];
+  if(!meta||!MODEL_IMAGES.get(key)?._ok)return null;
+  const b=e.kind==='building',f=b?0:((Math.round((e.facing||0)/TAU*meta.frames)%meta.frames)+meta.frames)%meta.frames;
+  const r=meta.rects[f],scale=meta.span/meta.cell;
+  return {x:(b?e.cx:e.x)+r.ox,y:(b?e.cy:e.y)-(e.def.alt||0)+r.oy,w:r.w*scale,h:r.h*scale};
+}
+window.RTSModelHitDistance=(e,x,y)=>{
+  const b=bakedModelBounds(e);if(!b)return null;
+  const gap=Math.hypot(x-clamp(x,b.x,b.x+b.w),y-clamp(y,b.y,b.y+b.h));
+  return gap<=6?gap+Math.hypot(x-b.x-b.w/2,y-b.y-b.h/2)*.001:Infinity;
+};
+window.RTSModelSelectionY=e=>{const b=bakedModelBounds(e);return b?b.y+b.h/2:e.y-(e.def.alt||0);};
+
 const WIND = {
   parts: [], inited: false, gust: 0, gustT: 7,
   init() {
@@ -82,7 +137,9 @@ const WIND = {
 const SUN = { dx: 0.62, dy: 0.5 };
 let SHADOW_SPRITE = null, GRAIN_TILE = null, GRAIN_PATTERN = null;
 let GLOW_CACHE = null, POST_CACHE = null;
-let FOG_CV = null, FOG_CTX = null;
+let FOG_CV = null, FOG_CTX = null, FOG_WORLD = null, FOG_MASK = null, FOG_REVISION = -1;
+const RENDER_STATS = { fogBuilds: 0, modelDraws: 0 };
+window.RTSRenderStats = RENDER_STATS;
 
 function getGlow(kind) {
   if (!GLOW_CACHE) GLOW_CACHE = {};
@@ -201,8 +258,9 @@ function drawBuilding(b) {
   const x = b.x, y = b.y, w = b.w, h = b.h;
   const pal = PAL[b.side];
   const t = G.time;
+  const hd = drawBakedModel(b);
   const bimg = SPRITES.map[b.type];
-  if (bimg && bimg._ok) {
+  if (hd || (bimg && bimg._ok)) {
     if (b.selected) {
       ctx.save();
       ctx.strokeStyle = 'rgba(178,240,110,.55)';
@@ -212,12 +270,12 @@ function drawBuilding(b) {
       ctx.setLineDash([]);
       ctx.restore();
     }
-    shadowEllipse(b.cx, b.y + b.h - 8, b.w * 0.42, b.h * 0.18, 0.22, 12);
+    if (!hd) shadowEllipse(b.cx, b.y + b.h - 8, b.w * 0.42, b.h * 0.18, 0.22, 12);
     const bob = b.constructing ? 0 : Math.sin(t * 0.8 + b.id) * 0.6;
-    drawSprite(bimg, b.cx, b.cy + 4 + bob, b.w * 1.05, b.h * 1.05, 1, 0);
+    if (!hd) drawSprite(bimg, b.cx, b.cy + 4 + bob, b.w * 1.05, b.h * 1.05, 1, 0);
     // side tint for ownership
     ctx.save();
-    ctx.globalAlpha = 0.18;
+    ctx.globalAlpha = hd ? 0 : 0.18;
     ctx.fillStyle = pal.body;
     roundRect(ctx, x + b.w*0.18, y + b.h*0.62, b.w*0.64, b.h*0.18, 6); ctx.fill();
     ctx.restore();
@@ -230,7 +288,7 @@ function drawBuilding(b) {
       roundRect(ctx, x + 6, y + h - 18, (w - 12) * p, 8, 4); ctx.fill();
       ctx.restore();
     }
-    if (b.def.weapon) {
+    if (!hd && b.def.weapon) {
       // small turret indicator
       ctx.save(); ctx.translate(b.cx, b.cy - b.h*0.12); ctx.rotate(b.turret || 0);
       ctx.fillStyle = '#3a3d33'; ctx.fillRect(0, -3, Math.min(28,b.w*0.28), 6);
@@ -953,7 +1011,7 @@ function drawUnit(u) {
   const vy = u.y - lift;
   const img = SPRITES.map[u.type] || spriteForType(u.type, 'unit', u.def);
   const size = u.def.flying ? Math.max(56, u.r * 3.2) : Math.max(44, u.r * 2.8);
-  const drew = drawSprite(img, u.x, vy, size, size, 1, u.def.flying ? u.facing + Math.PI/2 : 0);
+  const drew = drawBakedModel(u) || drawSprite(img, u.x, vy, size, size, 1, u.def.flying ? u.facing + Math.PI/2 : 0);
   if (!drew) {
     if (u.type === 'rifle' || u.type === 'mg' || u.type === 'rpg' || u.type === 'sniper' || u.type === 'hacker') drawInfantry(u);
     else if (u.type === 'scout') drawScout(u);
@@ -2160,48 +2218,33 @@ function getPostCache(w, h) {
 }
 
 function drawFog() {
-  const ctx = CTX;
-  const w = G.view.w, h = G.view.h;
+  const ctx = CTX, {w,h} = G.view;
   if (!ctx || !w || !h) return;
-  if (!FOG_CV) {
-    FOG_CV = document.createElement('canvas');
-    FOG_CTX = FOG_CV.getContext('2d');
+  if (!FOG_WORLD) {
+    FOG_MASK = document.createElement('canvas'); FOG_MASK.width=COLS; FOG_MASK.height=ROWS;
+    FOG_WORLD = document.createElement('canvas'); FOG_WORLD.width=COLS*4; FOG_WORLD.height=ROWS*4;
   }
-  if (!FOG_CTX) return;
-  const fw = Math.max(1, Math.floor(w)), fh = Math.max(1, Math.floor(h));
-  if (FOG_CV.width !== fw || FOG_CV.height !== fh) { FOG_CV.width = fw; FOG_CV.height = fh; }
-  const g = FOG_CTX;
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, fw, fh);
-  g.fillStyle = 'rgba(10,14,9,.76)';
-  g.fillRect(0, 0, fw, fh);
-  g.globalCompositeOperation = 'destination-out';
-  const punch = (ex, ey, rad) => {
-    const sx = (ex - G.cam.x) * G.cam.zoom;
-    const sy = (ey - G.cam.y) * G.cam.zoom;
-    const rr = rad * G.cam.zoom;
-    if (sx + rr < 0 || sy + rr < 0 || sx - rr > fw || sy - rr > fh) return;
-    const grd = g.createRadialGradient(sx, sy, rr * 0.32, sx, sy, rr);
-    grd.addColorStop(0, 'rgba(0,0,0,1)');
-    grd.addColorStop(0.68, 'rgba(0,0,0,.94)');
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grd;
-    g.beginPath(); g.arc(sx, sy, rr, 0, TAU); g.fill();
-  };
-  for (let row = 0; row < ROWS; row++) {
-    for (let col = 0; col < COLS; col++) {
-      if (!G.fogSeen[row * COLS + col]) continue;
-      g.clearRect((col * TILE - G.cam.x) * G.cam.zoom, (row * TILE - G.cam.y) * G.cam.zoom, TILE * G.cam.zoom + 0.5, TILE * G.cam.zoom + 0.5);
-    }
+  if (FOG_REVISION !== G.fogSeenVersion) {
+    const mask=FOG_MASK.getContext('2d'), image=mask.createImageData(COLS,ROWS);
+    for(let i=0;i<COLS*ROWS;i++){image.data[i*4]=10;image.data[i*4+1]=14;image.data[i*4+2]=18;image.data[i*4+3]=G.fogSeen[i]?0:224;}
+    mask.putImageData(image,0,0);
+    const world=FOG_WORLD.getContext('2d');world.clearRect(0,0,FOG_WORLD.width,FOG_WORLD.height);
+    world.imageSmoothingEnabled=true;world.filter='blur(4px)';
+    world.drawImage(FOG_MASK,0,0,FOG_WORLD.width,FOG_WORLD.height);world.filter='none';
+    FOG_REVISION=G.fogSeenVersion;RENDER_STATS.fogBuilds++;
   }
-  // ядерные вспышки и грибовидные облака пробивают туман
-  for (const s of G.nukeStrikes) punch(s.x, s.y, 220);
-  for (const c of G.nukeClouds) punch(c.x, c.y - 70, 260 * c.size);
-  g.globalCompositeOperation = 'source-over';
-  ctx.save();
-  ctx.drawImage(FOG_CV, 0, 0, w, h);
-  ctx.restore();
+  const drawWorld = target => target.drawImage(FOG_WORLD,-G.cam.x*G.cam.zoom,-G.cam.y*G.cam.zoom,WORLD_W*G.cam.zoom,WORLD_H*G.cam.zoom);
+  // The normal case is one cached bitmap draw, not thousands of per-cell clears.
+  if (!G.nukeStrikes.length && !G.nukeClouds.length) { drawWorld(ctx); return; }
+  if(!FOG_CV){FOG_CV=document.createElement('canvas');FOG_CTX=FOG_CV.getContext('2d');}
+  if(FOG_CV.width!==w||FOG_CV.height!==h){FOG_CV.width=w;FOG_CV.height=h;}
+  const g=FOG_CTX;g.clearRect(0,0,w,h);drawWorld(g);g.globalCompositeOperation='destination-out';
+  for(const effect of [...G.nukeStrikes,...G.nukeClouds]){
+    const x=(effect.x-G.cam.x)*G.cam.zoom,y=(effect.y-G.cam.y)*G.cam.zoom,r=220*G.cam.zoom;
+    const gradient=g.createRadialGradient(x,y,0,x,y,r);gradient.addColorStop(0,'#000');gradient.addColorStop(1,'transparent');
+    g.fillStyle=gradient;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
+  }
+  g.globalCompositeOperation='source-over';ctx.drawImage(FOG_CV,0,0,w,h);
 }
 
 function drawNukeEffects() {
@@ -2297,8 +2340,18 @@ function drawNukeEffects() {
   }
 }
 
+let SIMPLE_POST=null;
 function drawScreenFX(w, h) {
   const ctx = CTX;
+  if(G.simpleFX){
+    if(!SIMPLE_POST||SIMPLE_POST.width!==Math.ceil(w/2)||SIMPLE_POST.height!==Math.ceil(h/2)){
+      SIMPLE_POST=document.createElement('canvas');SIMPLE_POST.width=Math.ceil(w/2);SIMPLE_POST.height=Math.ceil(h/2);
+      const g=SIMPLE_POST.getContext('2d'),x=SIMPLE_POST.width,y=SIMPLE_POST.height;
+      const v=g.createRadialGradient(x/2,y/2,Math.min(x,y)*.3,x/2,y/2,Math.max(x,y)*.75);
+      v.addColorStop(0,'rgba(8,14,20,0)');v.addColorStop(1,'rgba(8,14,20,.18)');g.fillStyle=v;g.fillRect(0,0,x,y);
+    }
+    ctx.drawImage(SIMPLE_POST,0,0,w,h);return;
+  }
   const pc = getPostCache(w, h);
   // тёплый солнечный свет с северо-запада
   ctx.fillStyle = pc.lg;
@@ -2417,9 +2470,9 @@ function renderFrame() {
   const sx = clamp(cam.x - 20, 0, WORLD_W), sy = clamp(cam.y - 20, 0, WORLD_H);
   const sw = clamp(vw + 40, 1, WORLD_W - sx), sh = clamp(vh + 40, 1, WORLD_H - sy);
 
-  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingEnabled = true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(G.terrain, sx, sy, sw, sh, sx, sy, sw, sh);
-  if (G.decals) ctx.drawImage(G.decals, sx, sy, sw, sh, sx, sy, sw, sh);
+  if (G.decals) { const scale=G.decals.width/WORLD_W;ctx.drawImage(G.decals,sx*scale,sy*scale,sw*scale,sh*scale,sx,sy,sw,sh); }
 
   // ресурсы
   for (const p of G.piles) {

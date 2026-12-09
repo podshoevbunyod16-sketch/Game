@@ -26,5 +26,19 @@
     "license": "CC0-1.0",
     "source": "https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/survival/Textures/colormap.png",
     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+  },
+  {
+    "file": "weapon-turret.glb",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/tower-defense/weapon-turret.glb",
+    "sha256": "8f3adfc5b3d21e1d25a8d5031a6d6e1303e601a92095a75978f83c7012a33baa"
+  },
+  {
+    "file": "turret-palette.png",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/tower-defense/Textures/colormap.png",
+    "sha256": "1ce81aab65734b29dbe322f0f0dc8eaa219ebd1c35b7bf056bd2a23eb8f8cba8"
   }
 ]

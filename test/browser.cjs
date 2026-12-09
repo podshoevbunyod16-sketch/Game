@@ -38,9 +38,8 @@ const baseURL = process.env.RTS_URL || 'http://localhost:8000';
     await phone.goto(baseURL); await phone.waitForFunction(() => G.ready);
     await phone.locator('#startBtn').scrollIntoViewIfNeeded(); await phone.click('#startBtn');
     await phone.waitForFunction(() => G.running);
-    const dock = await phone.locator('#tacticalDock').boundingBox();
-    assert(dock && dock.x >= 0 && dock.y >= 0 && dock.x + dock.width <= 844 && dock.y + dock.height <= 390, 'mobile dock fits viewport');
-    await phone.click('#btnDockToggle');
+    assert.equal(await phone.locator('#tacticalDock').boundingBox(), null, 'hidden army panel has no input box');
+    await phone.click('#tbSelectAll');
     await phone.click('[data-select="inf"]'); await phone.click('#btnCommandMode');
     const clickPoint = await phone.evaluate(() => {
       for (let y = 110; y <= 210; y += 20) for (let x = 60; x < 800; x += 20) {

@@ -14,12 +14,13 @@ const {chromium} = require('playwright');
     await page.goto(process.env.RTS_URL||'http://localhost:8000');await page.waitForFunction(()=>G.ready);
     assert.equal(await page.locator('#graphicsMode').count(),0,'no 3d graphics selector');
     await page.click('#startBtn');await page.waitForFunction(()=>G.running);
-    const dock=await page.locator('#tacticalDock').boundingBox();
-    assert(dock && dock.height <= 70 && dock.width < 500,'compact dock');
-    const hit=await page.evaluate(()=>{const el=document.elementFromPoint(innerWidth*.5,innerHeight*.58); return el ? el.id : '';});
-    assert.equal(hit,'view','battlefield receives input');
+    assert.equal(await page.locator('#tacticalDock').boundingBox(),null,'closed army panel has no box');
+    const hit=await page.evaluate(()=>document.elementFromPoint(innerWidth*.5,innerHeight*.72)?.id);
+    assert.equal(hit,'view','former horizontal panel area receives gameplay input');
+    await page.click('#tbSelectAll');
+    assert(await page.locator('[data-select="tank"]').isVisible(),'ВСЕ opens category controls');
     await page.click('#btnDockToggle');
-    assert(await page.locator('[data-select="tank"]').isVisible(),'category controls available');
+    assert.equal(await page.locator('#tacticalDock').boundingBox(),null,'closing removes all panel hit testing');
     const state = await page.evaluate(()=>{
       G.running=false;G.paused=false;G.ai=null;G.particles=[];G.projectiles=[];G.shockArcs=[];
       const target=spawnUnit('heavy_tank','enemy',1550,1500);target.hp=10000;target.maxHp=10000;
