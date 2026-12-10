@@ -22,11 +22,11 @@ const ui = {
 };
 
 const TAB_ITEMS = {
-  struct: ['power', 'barracks', 'factory', 'supply', 'armory', 'nuke', 'repair'],
-  def: ['turret', 'gun_tower', 'rocket_tower', 'shock_tower'],
-  inf: ['rifle', 'mg', 'rpg', 'sniper', 'hacker'],
-  veh: ['tank', 'light_tank', 'siege_tank', 'aa_tank', 'flame_tank', 'scout', 'harvester', 'rocket_tank', 'artillery', 'heavy_tank', 'shock_tank', 'rail_tank'],
-  air: ['heli', 'plane']
+  struct: ['power', 'barracks', 'factory', 'supply', 'armory', 'nuke', 'repair', 'relay', 'airbase', 'armor_depot', 'cyber_hub'],
+  def: ['turret', 'gun_tower', 'rocket_tower', 'shock_tower', 'bunker', 'emp_array', 'ion_turret', 'aa_battery'],
+  inf: ['rifle', 'mg', 'rpg', 'sniper', 'hacker', 'specter', 'cyber_commando'],
+  veh: ['tank', 'light_tank', 'siege_tank', 'aa_tank', 'flame_tank', 'scout', 'harvester', 'rocket_tank', 'artillery', 'heavy_tank', 'shock_tank', 'rail_tank', 'juggernaut', 'ram_tank'],
+  air: ['heli', 'plane', 'vector_jet', 'emp_drone', 'stratos_bomber', 'stratos_gunship']
 };
 
 /* ── сообщения ───────────────────────────────────────────── */
@@ -153,6 +153,7 @@ function startGame(diff) {
   G.difficulty = diff;
   G.running = true; G.paused = false; G.over = false; G.winner = null;
   G.time = 0; G.endTimer = 0; G.alert = 0;
+  scheduleReinforcements();
   G.credits.player = START_CREDITS;
   G.stats = { kills: 0, losses: 0, gathered: 0 };
   G.entities = []; G.projectiles = []; G.particles = []; G.smolders = [];
@@ -181,13 +182,14 @@ function startGame(diff) {
   setTab('struct');
   if (isSmallScreen()) setSidebarHidden(true);
 
+  const format = FORMATS[G.format] || FORMATS['2v2'];
+
   /* ── стартовая база игрока ── */
   spawnBuilding('command', 'player', 512, 1728);
   spawnBuilding('power', 'player', 832, 1856);
   spawnBuilding('supply', 'player', 512, 2048);
   spawnUnit('harvester', 'player', 920, 2140);
-  spawnUnit('rifle', 'player', 800, 2110);
-  spawnUnit('mg', 'player', 860, 2060);
+  spawnStartingSquad('player', format.player);
 
   /* ── база противника ── */
   spawnBuilding('command', 'enemy', 2432, 448);
@@ -200,11 +202,7 @@ function startGame(diff) {
   spawnBuilding('rocket_tower', 'enemy', 2016, 1120);
   spawnUnit('harvester', 'enemy', 2260, 1150);
   spawnUnit('harvester', 'enemy', 2160, 1225);
-  spawnUnit('rifle', 'enemy', 2060, 990);
-  spawnUnit('rifle', 'enemy', 2140, 950);
-  spawnUnit('rpg', 'enemy', 2230, 1010);
-  spawnUnit('tank', 'enemy', 2140, 1120);
-  spawnUnit('scout', 'enemy', 2300, 1180);
+  spawnStartingSquad('enemy', format.enemy);
 
   for (const p of PILE_SPOTS) spawnPile(p.x, p.y, Math.round(p.amount * MAPS[G.map].resources));
 
@@ -346,6 +344,12 @@ function selectAllArmy() {
 /* ── размещение и производство ───────────────────────────── */
 function activateBuild(type) {
   if (!G.running || G.over) return;
+  const owned = BUILD_DEFS[type] || UNIT_DEFS[type];
+  if (owned && owned.general && owned.general !== G.general) {
+    pushMessage('Недоступно для выбранной доктрины', 'warn');
+    Sound.fx('deny');
+    return;
+  }
   G.rallyMode = false;
   if (BUILD_DEFS[type]) {
     const def = BUILD_DEFS[type];
@@ -471,7 +475,10 @@ function rebuildBuildGrid() {
   const grid = $('buildGrid');
   const frag = document.createDocumentFragment ? document.createDocumentFragment() : document.createElement('div');
   ui.btns = {};
-  const items = TAB_ITEMS[G.buildTab] || [];
+  const items = (TAB_ITEMS[G.buildTab] || []).filter(type => {
+    const def = BUILD_DEFS[type] || UNIT_DEFS[type];
+    return def && (!def.general || def.general === G.general);
+  });
   items.forEach((type, i) => {
     const def = BUILD_DEFS[type] || UNIT_DEFS[type];
     if (!def) return;
@@ -1068,7 +1075,10 @@ function bindInputs() {
     }
     if (/^Digit[1-6]$/.test(e.code)) {
       const idx = parseInt(e.code.slice(5), 10) - 1;
-      const items = TAB_ITEMS[G.buildTab] || [];
+      const items = (TAB_ITEMS[G.buildTab] || []).filter(type => {
+        const def = BUILD_DEFS[type] || UNIT_DEFS[type];
+        return def && (!def.general || def.general === G.general);
+      });
       if (items[idx]) activateBuild(items[idx]);
       return;
     }

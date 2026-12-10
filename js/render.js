@@ -4,6 +4,47 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 let CTX = null;
+const DOCTRINE_PAL = {
+  balanced: { ...PAL.player },
+  armor: {
+    ...PAL.player, body: '#a07e4f', body2: '#d2b07a', dark: '#59422b', darker: '#3c2c1c',
+    trim: '#e6c489', accent: '#ffd97a', metal: '#a89a78', dot: '#ffd27a',
+    glow: 'rgba(255,210,122,', flame: '#ffb066'
+  },
+  cyber: {
+    ...PAL.player, body: '#7568a8', body2: '#b3a0ff', dark: '#3c3260', darker: '#241d3c',
+    trim: '#d8c8ff', accent: '#9b7bff', metal: '#948bac', dot: '#c9b3ff',
+    glow: 'rgba(179,160,255,', flame: '#c6a8ff'
+  },
+  air: {
+    ...PAL.player, body: '#5e9a86', body2: '#9fe0c4', dark: '#315c50', darker: '#1e3a33',
+    trim: '#c8f3dd', accent: '#8fe2c0', metal: '#91a89c', dot: '#9ff0cf',
+    glow: 'rgba(143,226,192,', flame: '#b4f5d8'
+  }
+};
+const ENEMY_DOCTRINE_PAL = {
+  balanced: { ...PAL.enemy },
+  armor: {
+    ...PAL.enemy, body: '#8a6036', body2: '#b98a58', dark: '#4d3019', darker: '#321d0f',
+    trim: '#e0b075', accent: '#ff7a55', metal: '#94866c', dot: '#ff8b5e',
+    glow: 'rgba(255,122,85,', flame: '#ffb066'
+  },
+  cyber: {
+    ...PAL.enemy, body: '#6b4d78', body2: '#a87ab3', dark: '#3e2748', darker: '#28172f',
+    trim: '#e0a8e8', accent: '#d86bff', metal: '#9c889f', dot: '#e58bff',
+    glow: 'rgba(216,107,255,', flame: '#e0a0ff'
+  },
+  air: {
+    ...PAL.enemy, body: '#6b7345', body2: '#a3ab6e', dark: '#414528', darker: '#292c18',
+    trim: '#d8df9a', accent: '#c6e06a', metal: '#9aa079', dot: '#d6f07a',
+    glow: 'rgba(198,224,106,', flame: '#e0f08a'
+  }
+};
+function palFor(side) {
+  if (side === 'player' && DOCTRINE_PAL[G.general]) return DOCTRINE_PAL[G.general];
+  if (side === 'enemy' && ENEMY_DOCTRINE_PAL[G.enemyGeneral]) return ENEMY_DOCTRINE_PAL[G.enemyGeneral];
+  return PAL[side] || PAL.neutral;
+}
 const SPRITES = { ready:false, map:{}, jobs:[] };
 function spriteForType(type, kind, def){
   if (SPRITES.map[type]) return SPRITES.map[type];
@@ -195,13 +236,137 @@ function healthBar(x, y, w, ratio, h = 4, team = null, color = null) {
 }
 
 /* ── строения ────────────────────────────────────────────── */
+function drawDoctrineStructure(ctx, b, bx, by, bw, bh, pal, t) {
+  const v = b.def.visual;
+  const cx = bx + bw / 2, cy = by + bh / 2;
+  if (v === 'relay') {
+    ctx.fillStyle = pal.dark;
+    roundRect(ctx, bx + 8, by + bh * 0.6, bw - 16, bh * 0.3, 4); ctx.fill();
+    ctx.fillStyle = pal.body;
+    roundRect(ctx, bx + 12, by + bh * 0.63, bw - 24, bh * 0.22, 3); ctx.fill();
+    ctx.strokeStyle = pal.trim; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, by + bh * 0.62); ctx.lineTo(cx, by + 8); ctx.stroke();
+    for (const [off, rad] of [[-1, 12], [1, 9]]) {
+      ctx.save(); ctx.translate(cx + off * 9, by + bh * 0.32); ctx.rotate(off * 0.5);
+      ctx.strokeStyle = pal.body2; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, rad, -1.1, 1.1); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath(); ctx.arc(cx, by + 7, 3, 0, TAU); ctx.fill();
+  } else if (v === 'airbase') {
+    ctx.fillStyle = '#3c3f38';
+    roundRect(ctx, bx + 6, by + bh * 0.52, bw - 12, bh * 0.4, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(225,230,210,.5)'; ctx.lineWidth = 2;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath(); ctx.moveTo(bx + 14, cy + bh * 0.16); ctx.lineTo(bx + bw - 14, cy + bh * 0.16); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = pal.dark;
+    roundRect(ctx, bx + 10, by + bh * 0.18, bw * 0.44, bh * 0.36, 7); ctx.fill();
+    ctx.fillStyle = pal.body;
+    roundRect(ctx, bx + 14, by + bh * 0.22, bw * 0.4, bh * 0.28, 5); ctx.fill();
+    ctx.fillStyle = '#242a27';
+    ctx.fillRect(bx + 18, by + bh * 0.35, bw * 0.32, bh * 0.14);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(bx + bw * 0.68, by + bh * 0.2, 4, bh * 0.26);
+    ctx.beginPath(); ctx.moveTo(bx + bw * 0.69, by + bh * 0.2);
+    ctx.lineTo(bx + bw * 0.82, by + bh * 0.26); ctx.lineTo(bx + bw * 0.69, by + bh * 0.3);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.trim;
+    ctx.font = '700 9px ui-monospace,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('AIR', cx, by + bh * 0.86);
+  } else if (v === 'bunker') {
+    ctx.fillStyle = pal.darker;
+    ctx.beginPath();
+    ctx.moveTo(bx + 7, by + bh * 0.78); ctx.lineTo(bx + 15, by + bh * 0.3);
+    ctx.lineTo(bx + bw - 15, by + bh * 0.3); ctx.lineTo(bx + bw - 7, by + bh * 0.78);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.body;
+    ctx.beginPath();
+    ctx.moveTo(bx + 13, by + bh * 0.74); ctx.lineTo(bx + 19, by + bh * 0.36);
+    ctx.lineTo(bx + bw - 19, by + bh * 0.36); ctx.lineTo(bx + bw - 13, by + bh * 0.74);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(18,22,18,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#161a17';
+    ctx.fillRect(bx + bw * 0.24, by + bh * 0.43, bw * 0.52, bh * 0.14);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(bx + bw * 0.28, by + bh * 0.46, bw * 0.44, 2);
+    drawSandbags(ctx, bx + 6, by + bh - 8, 4, pal);
+    drawSandbags(ctx, bx + bw - 42, by + bh - 8, 4, pal);
+  } else if (v === 'emp_array') {
+    ctx.fillStyle = pal.dark;
+    ctx.beginPath(); ctx.arc(cx, cy, bw * 0.36, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.body;
+    ctx.beginPath(); ctx.arc(cx, cy, bw * 0.28, 0, TAU); ctx.fill();
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.8;
+    for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.arc(cx, cy, bw * (0.12 + i * 0.07), 0, TAU); ctx.stroke(); }
+    ctx.fillStyle = '#1a1830';
+    ctx.beginPath(); ctx.arc(cx, cy, bw * 0.1, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(179,160,255,${0.5 + 0.4 * Math.sin(t * 5)})`;
+    ctx.beginPath(); ctx.arc(cx, cy, bw * 0.06, 0, TAU); ctx.fill();
+  } else if (v === 'ion_turret' || v === 'aa_battery') {
+    ctx.fillStyle = pal.dark;
+    ctx.beginPath(); ctx.arc(cx, cy, bw * 0.36, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.body;
+    ctx.beginPath(); ctx.arc(cx, cy, bw * 0.3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,24,26,.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+    const ring = 8;
+    for (let i = 0; i < ring; i++) {
+      const a = i / ring * TAU;
+      ctx.save(); ctx.translate(cx + Math.cos(a) * bw * 0.3, cy + Math.sin(a) * bw * 0.3); ctx.rotate(a);
+      ctx.fillStyle = i % 2 ? pal.darker : pal.body2;
+      roundRect(ctx, -5, -2, 10, 4, 1.5); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = v === 'ion_turret' ? pal.accent : pal.dark;
+    ctx.beginPath(); ctx.arc(cx, cy, bw * 0.12, 0, TAU); ctx.fill();
+  } else if (v === 'armor_depot') {
+    ctx.fillStyle = pal.dark;
+    roundRect(ctx, bx + 8, by + bh * 0.25, bw - 16, bh * 0.58, 4); ctx.fill();
+    ctx.fillStyle = pal.body;
+    roundRect(ctx, bx + 12, by + bh * 0.29, bw - 24, bh * 0.5, 3); ctx.fill();
+    ctx.fillStyle = '#2e3128';
+    ctx.fillRect(bx + bw * 0.3, by + bh * 0.55, bw * 0.4, bh * 0.3);
+    ctx.strokeStyle = pal.trim; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bx + bw * 0.7, by + bh * 0.3); ctx.lineTo(bx + bw * 0.7, by + bh * 0.08);
+    ctx.lineTo(bx + bw * 0.88, by + bh * 0.08); ctx.stroke();
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(bx + bw * 0.15, by + bh * 0.36, 4, 4);
+    drawSandbags(ctx, bx + 6, by + bh - 8, 4, pal);
+  } else if (v === 'cyber_hub') {
+    ctx.fillStyle = pal.dark;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU;
+      const px = cx + Math.cos(a) * bw * 0.34, py = cy + Math.sin(a) * bh * 0.34;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.body;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU;
+      const px = cx + Math.cos(a) * bw * 0.26, py = cy + Math.sin(a) * bh * 0.26;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#171528';
+    ctx.beginPath(); ctx.arc(cx, cy, bw * 0.15, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(201,179,255,${0.55 + 0.35 * Math.sin(t * 4)})`;
+    ctx.beginPath(); ctx.arc(cx, cy, bw * 0.09, 0, TAU); ctx.fill();
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.4;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(cx, cy, bw * (0.17 + i * 0.05), t * 0.8 + i, t * 0.8 + i + 2); ctx.stroke(); }
+  }
+}
+
 function drawBuilding(b) {
   if (!b) return;
   const ctx = CTX;
   const x = b.x, y = b.y, w = b.w, h = b.h;
-  const pal = PAL[b.side];
+  const pal = palFor(b.side);
   const t = G.time;
-  const bimg = SPRITES.map[b.type];
+  const bimg = b.def.customVisual ? null : SPRITES.map[b.def.sprite || b.type];
   if (bimg && bimg._ok) {
     if (b.selected) {
       ctx.save();
@@ -303,7 +468,7 @@ function drawBuilding(b) {
   ctx.fillRect(bx, by, bw, bh);
 
   const drawDetailed = () => {
-    switch (b.type) {
+    switch (b.def.visual || b.type) {
       case 'command': {
         // боковые крылья
         ctx.fillStyle = pal.dark;
@@ -732,6 +897,16 @@ function drawBuilding(b) {
         drawSandbags(ctx, bx + 6, by + bh - 8, 4, pal);
         break;
       }
+      case 'relay':
+      case 'airbase':
+      case 'bunker':
+      case 'emp_array':
+      case 'ion_turret':
+      case 'aa_battery':
+      case 'armor_depot':
+      case 'cyber_hub':
+        drawDoctrineStructure(ctx, b, bx, by, bw, bh, pal, t);
+        break;
     }
   };
   drawDetailed();
@@ -762,7 +937,8 @@ function drawBuilding(b) {
     ctx.translate(ccx, ccy);
     ctx.rotate(b.turret);
     const rec = b.muzzle ? 4 : 0;
-    if (b.type === 'shock_tower') {
+    const bt = b.def.visual || b.type;
+    if (bt === 'shock_tower') {
       ctx.fillStyle = pal.dark; roundRect(ctx, -22, -18, 44, 36, 8); ctx.fill();
       for (const x of [-12, 12]) {
         ctx.fillStyle = '#567286'; ctx.fillRect(x - 5, -21, 10, 42);
@@ -771,7 +947,7 @@ function drawBuilding(b) {
       }
       ctx.shadowColor = '#70dfff'; ctx.shadowBlur = 15; ctx.fillStyle = '#bdffff';
       ctx.beginPath(); ctx.arc(22, 0, 8, 0, TAU); ctx.fill(); ctx.shadowBlur = 0;
-    } else if (b.type === 'gun_tower') {
+    } else if (bt === 'gun_tower') {
       // тумба и бронещиток
       ctx.fillStyle = '#5a5c4d';
       ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
@@ -791,7 +967,7 @@ function drawBuilding(b) {
       ctx.fillRect(8 - rec, 1.4, 7, 4.2);
       ctx.fillStyle = '#c9a34c';
       for (let i = 0; i < 3; i++) ctx.fillRect(9 + i * 1.7, 2.6, 1, 1.7);
-    } else if (b.type === 'rocket_tower') {
+    } else if (bt === 'rocket_tower') {
       // пусковая шахта
       ctx.fillStyle = '#4e5046';
       ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill();
@@ -814,6 +990,66 @@ function drawBuilding(b) {
       for (let i = 0; i < 3; i++) {
         ctx.beginPath(); ctx.moveTo(9 - rec, -5 + i * 4.4); ctx.lineTo(16 - rec, -5 + i * 4.4); ctx.stroke();
       }
+    } else if (bt === 'ion_turret') {
+      ctx.fillStyle = '#4e5046';
+      ctx.beginPath(); ctx.arc(0, 0, 16, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.dark;
+      roundRect(ctx, -12, -10, 24, 20, 5); ctx.fill();
+      ctx.strokeStyle = 'rgba(16,20,22,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = '#3b3f45';
+      ctx.fillRect(5 - rec, -3.4, 34, 6.8);
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(36 - rec, -4.2, 5, 8.4);
+      ctx.fillStyle = '#1b2a38';
+      ctx.beginPath(); ctx.arc(0, 0, 7, 0, TAU); ctx.fill();
+      ctx.fillStyle = `rgba(120,245,255,${0.6 + 0.35 * Math.sin(t * 6)})`;
+      ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,245,255,.4)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.stroke();
+    } else if (bt === 'aa_battery') {
+      ctx.fillStyle = '#4e5046';
+      ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.dark;
+      roundRect(ctx, -13, -12, 26, 24, 4); ctx.fill();
+      ctx.strokeStyle = 'rgba(14,18,16,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 2; col++) {
+          ctx.fillStyle = '#20231c';
+          roundRect(ctx, -7 + col * 8, -9 + row * 9, 6, 7, 1.4); ctx.fill();
+          ctx.fillStyle = pal.accent;
+          ctx.fillRect(-6 + col * 8, -8 + row * 9, 4, 2);
+        }
+      }
+      ctx.fillStyle = pal.trim;
+      ctx.fillRect(-12, 10, 24, 2.4);
+    } else if (bt === 'bunker') {
+      ctx.fillStyle = '#4e5046';
+      ctx.beginPath(); ctx.arc(0, 0, 16, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.dark;
+      ctx.beginPath();
+      ctx.moveTo(-12, -11); ctx.lineTo(10, -9); ctx.lineTo(14, 0); ctx.lineTo(10, 9); ctx.lineTo(-12, 11);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(18,22,18,.65)'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = '#33362e';
+      ctx.fillRect(8 - rec, -5.6, 24, 4.2);
+      ctx.fillRect(8 - rec, 1.4, 24, 4.2);
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(-8, -2, 10, 4);
+    } else if (bt === 'emp_array') {
+      ctx.fillStyle = '#3b344f';
+      ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill();
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath(); ctx.arc(0, 0, 5 + i * 4.2, t * 1.6 + i, t * 1.6 + i + 4.4); ctx.stroke();
+      }
+      ctx.fillStyle = '#1a1730';
+      ctx.beginPath(); ctx.arc(0, 0, 5, 0, TAU); ctx.fill();
+      ctx.fillStyle = `rgba(201,179,255,${0.6 + 0.35 * Math.sin(t * 8)})`;
+      ctx.beginPath(); ctx.arc(0, 0, 3, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.dark;
+      ctx.fillRect(10 - rec, -3, 18, 6);
+      ctx.fillStyle = pal.trim;
+      ctx.fillRect(25 - rec, -4, 4, 8);
     } else {
       // основа
       ctx.fillStyle = '#5a5c4d';
@@ -838,9 +1074,9 @@ function drawBuilding(b) {
     }
     ctx.restore();
     if (b.muzzle > 0) {
-      const len = b.type === 'gun_tower' ? 28 : b.type === 'rocket_tower' ? 18 : 34;
+      const len = bt === 'gun_tower' ? 28 : bt === 'rocket_tower' ? 18 : bt === 'ion_turret' ? 40 : bt === 'bunker' ? 30 : bt === 'emp_array' ? 28 : bt === 'aa_battery' ? 16 : 34;
       const mx = ccx + Math.cos(b.turret) * len, my = ccy + Math.sin(b.turret) * len;
-      const scale = b.type === 'gun_tower' ? 0.8 : b.type === 'rocket_tower' ? 1.25 : 1.1;
+      const scale = bt === 'gun_tower' ? 0.8 : bt === 'rocket_tower' ? 1.25 : bt === 'ion_turret' ? 1.3 : bt === 'emp_array' ? 1.2 : 1.1;
       drawMuzzleFlash(mx, my, b.turret, scale);
     }
   }
@@ -861,7 +1097,7 @@ function drawBuilding(b) {
   }
 
   // радиус ремонта
-  if (b.type === 'repair' && b.selected) {
+  if (b.def.repair && b.selected) {
     ctx.save();
     ctx.strokeStyle = 'rgba(168,224,111,.42)';
     ctx.lineWidth = 1.6;
@@ -951,15 +1187,17 @@ function drawUnit(u) {
   const ctx = CTX;
   const lift = u.def.flying ? (u.def.alt || 0) : 0;
   const vy = u.y - lift;
-  const img = SPRITES.map[u.type] || spriteForType(u.type, 'unit', u.def);
+  const spriteType = u.def.sprite || u.type;
+  const visual = u.def.visual || u.type;
+  const img = u.def.customVisual ? null : (SPRITES.map[spriteType] || spriteForType(spriteType, 'unit', u.def));
   const size = u.def.flying ? Math.max(56, u.r * 3.2) : Math.max(44, u.r * 2.8);
   const drew = drawSprite(img, u.x, vy, size, size, 1, u.def.flying ? u.facing + Math.PI/2 : 0);
   if (!drew) {
-    if (u.type === 'rifle' || u.type === 'mg' || u.type === 'rpg' || u.type === 'sniper' || u.type === 'hacker') drawInfantry(u);
-    else if (u.type === 'scout') drawScout(u);
-    else if (u.type === 'artillery') drawArtillery(u);
-    else if (u.type === 'harvester') drawHarvester(u);
-    else if (u.def.tankClass) {
+    if (visual === 'rifle' || visual === 'mg' || visual === 'rpg' || visual === 'sniper' || visual === 'hacker' || visual === 'specter' || visual === 'cyber_commando') drawInfantry(u);
+    else if (visual === 'scout') drawScout(u);
+    else if (visual === 'artillery') drawArtillery(u);
+    else if (visual === 'harvester') drawHarvester(u);
+    else if (u.def.tankClass || visual === 'juggernaut' || visual === 'ram_tank') {
       drawTank(u);
       if (u.def.silhouette) {
         ctx.save(); ctx.translate(u.x, u.y); ctx.rotate(u.turret);
@@ -971,8 +1209,8 @@ function drawUnit(u) {
         ctx.restore();
       }
     }
-    else if (u.type === 'heli') drawHeli(u);
-    else if (u.type === 'plane') drawPlane(u);
+    else if (visual === 'heli' || visual === 'emp_drone' || visual === 'stratos_gunship') drawHeli(u);
+    else if (visual === 'plane' || visual === 'vector_jet' || visual === 'stratos_bomber') drawPlane(u);
   }
   if (u.stunned > 0) {
     ctx.save(); ctx.strokeStyle = '#93ebff'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
@@ -1003,7 +1241,8 @@ function drawUnit(u) {
 
 function drawInfantry(u) {
   const ctx = CTX;
-  const pal = PAL[u.side];
+  const pal = palFor(u.side);
+  const vt = u.def.visual || u.type;
   const bob = u.moving ? Math.sin(u.walk) * 0.9 : Math.sin(G.time * 1.7 + u.id) * 0.25;
   shadowEllipse(u.x, u.y + 2, 11, 6, 0.34, 7);
   ctx.save();
@@ -1039,7 +1278,7 @@ function drawInfantry(u) {
   ctx.beginPath(); ctx.moveTo(2, -4.6); ctx.lineTo(8.4, -2.6); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(2, 4.4); ctx.lineTo(9.6, 1.4); ctx.stroke();
   // оружие / снаряжение
-  if (u.type === 'hacker') {
+  if (vt === 'hacker') {
     // ноутбук с мерцающим экраном
     ctx.fillStyle = '#272b23';
     roundRect(ctx, 3.5, 1.2, 10.5, 5.4, 1.4); ctx.fill();
@@ -1057,7 +1296,7 @@ function drawInfantry(u) {
     ctx.beginPath(); ctx.moveTo(-9.5, -5); ctx.lineTo(-12, -14.5); ctx.stroke();
     ctx.fillStyle = Math.sin(G.time * 7 + u.id) > 0.3 ? '#9ff0ff' : 'rgba(120,220,210,.25)';
     ctx.beginPath(); ctx.arc(-12, -14.8, 1.6, 0, TAU); ctx.fill();
-  } else if (u.type === 'rpg') {
+  } else if (vt === 'rpg') {
     ctx.fillStyle = '#43483a';
     ctx.fillRect(-3, -4.6, 18, 3.2);
     ctx.fillStyle = '#2a2d24';
@@ -1068,7 +1307,7 @@ function drawInfantry(u) {
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(200,200,170,.35)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(-2, -3.1); ctx.lineTo(14, -3.1); ctx.stroke();
-  } else if (u.type === 'mg') {
+  } else if (vt === 'mg') {
     // сошки
     ctx.strokeStyle = '#2a2d24'; ctx.lineWidth = 1.3;
     ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(13, 5.2); ctx.stroke();
@@ -1088,7 +1327,34 @@ function drawInfantry(u) {
       ctx.fillStyle = 'rgba(230,220,190,.5)';
       ctx.beginPath(); ctx.arc(22, 0, 2.2, 0, TAU); ctx.fill();
     }
-  } else if (u.type === 'sniper') {
+  } else if (vt === 'specter') {
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = pal.trim;
+    ctx.beginPath(); ctx.ellipse(-2, 0, 12, 9, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#23261f';
+    ctx.fillRect(1, -1.2, 24, 1.8);
+    ctx.fillStyle = '#171a15';
+    ctx.fillRect(24, -1.7, 5, 2.8);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(10, -3.7, 5, 2.3);
+    ctx.fillStyle = 'rgba(120,245,255,.85)';
+    if (Math.sin(G.time * 4 + u.id) > 0.55) { ctx.beginPath(); ctx.arc(11.5, -2.5, 1.3, 0, TAU); ctx.fill(); }
+  } else if (vt === 'cyber_commando') {
+    ctx.fillStyle = '#2e2744';
+    ctx.fillRect(1, -2.2, 19, 4.4);
+    ctx.fillStyle = '#6c58b8';
+    ctx.fillRect(18, -2.8, 6, 5.4);
+    ctx.fillStyle = '#c9b3ff';
+    ctx.fillRect(4, -4.8, 6, 2.2);
+    ctx.strokeStyle = '#9b7bff'; ctx.lineWidth = 1.3;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.arc(10 + i * 3, 0, 2.4 + Math.sin(G.time * 8 + u.id + i) * 0.4, 0, TAU); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(200,175,255,.75)';
+    ctx.beginPath(); ctx.arc(22, 0, 1.4, 0, TAU); ctx.fill();
+  } else if (vt === 'sniper') {
     // длинная винтовка с оптикой
     ctx.fillStyle = '#2c2f26';
     ctx.fillRect(1, -1.1, 19, 1.9);
@@ -1115,8 +1381,8 @@ function drawInfantry(u) {
   }
   // вспышка выстрела у пехоты
   if (u.muzzle > 0 && u.type !== 'hacker') {
-    const tip = u.type === 'rpg' ? 21 : u.type === 'sniper' ? 24 : u.type === 'mg' ? 21 : 18.5;
-    const sc = u.type === 'rpg' ? 0.6 : u.type === 'sniper' ? 0.5 : u.type === 'mg' ? 0.5 : 0.55;
+    const tip = vt === 'rpg' ? 21 : (vt === 'sniper' || vt === 'specter') ? 24 : vt === 'cyber_commando' ? 23 : vt === 'mg' ? 21 : 18.5;
+    const sc = vt === 'rpg' ? 0.6 : (vt === 'sniper' || vt === 'specter') ? 0.5 : vt === 'cyber_commando' ? 0.7 : vt === 'mg' ? 0.5 : 0.55;
     drawMuzzleFlash(tip, 0, 0, sc);
   }
   // голова/шлем
@@ -1134,8 +1400,9 @@ function drawInfantry(u) {
 
 function drawTank(u) {
   const ctx = CTX;
-  const pal = PAL[u.side];
-  const heavy = u.type === 'heavy_tank';
+  const pal = palFor(u.side);
+  const vt = u.def.visual || u.type;
+  const heavy = u.type === 'heavy_tank' || vt === 'juggernaut';
   const rocket = u.type === 'rocket_tank';
   shadowEllipse(u.x, u.y + 4, heavy ? 35 : 31, heavy ? 21 : 19, 0.4, heavy ? 24 : 20);
   ctx.save();
@@ -1263,6 +1530,16 @@ function drawTank(u) {
   ctx.fillRect(-18, -12, 6, 2);
   ctx.fillStyle = pal.accent;
   ctx.fillRect(-9, -12, 3, 2);
+  // штурмовой отвал
+  if (vt === 'ram_tank') {
+    ctx.fillStyle = pal.dark;
+    ctx.beginPath();
+    ctx.moveTo(24, -14); ctx.lineTo(34, -9); ctx.lineTo(38, 0); ctx.lineTo(34, 9); ctx.lineTo(24, 14);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = pal.trim; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = pal.body2;
+    for (let i = -2; i <= 2; i++) ctx.fillRect(31, i * 5 - 0.8, 5, 1.6);
+  }
   // башня
   ctx.save();
   ctx.rotate(u.turret - u.facing);
@@ -1303,6 +1580,14 @@ function drawTank(u) {
     ctx.fillRect(10 - rec, -3.6, 6, heavy ? 7.2 : 6.4);
     ctx.fillStyle = 'rgba(20,24,18,.5)';
     ctx.fillRect(13 - rec, -3.6, 1.2, heavy ? 7.2 : 6.4);
+    if (vt === 'juggernaut') {
+      ctx.fillStyle = '#4a4d40';
+      ctx.fillRect(8 - rec, 3.2, bl + 2, 3.4);
+      ctx.fillStyle = '#2b2e25';
+      ctx.fillRect((heavy ? 34 : 30) - rec, 3, 6, 4);
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(7 - rec, -8.4, 4, 1.4);
+    }
   }
   // кожух башни
   ctx.fillStyle = pal.dark;
@@ -1354,7 +1639,7 @@ function drawTank(u) {
 
 function drawScout(u) {
   const ctx = CTX;
-  const pal = PAL[u.side];
+  const pal = palFor(u.side);
   shadowEllipse(u.x, u.y + 3, 21, 13, 0.32, 12);
   ctx.save();
   ctx.translate(u.x, u.y + (u.moving ? Math.sin(u.walk * 3) * 0.7 : 0));
@@ -1417,7 +1702,7 @@ function drawScout(u) {
 
 function drawArtillery(u) {
   const ctx = CTX;
-  const pal = PAL[u.side];
+  const pal = palFor(u.side);
   shadowEllipse(u.x, u.y + 4, 32, 18, 0.34, 20);
   ctx.save();
   ctx.translate(u.x, u.y + (u.moving ? Math.sin(u.walk * 1.9) * 1.1 : 0));
@@ -1495,9 +1780,49 @@ function drawArtillery(u) {
   ctx.restore();
 }
 
+function drawEmpDrone(u) {
+  const ctx = CTX;
+  const pal = palFor(u.side);
+  const y = u.y - (u.def.alt || 62) + Math.sin(G.time * 3.1 + u.id) * 2.2;
+  shadowEllipse(u.x + 6, u.y + 7, 20, 8, 0.2, 10);
+  ctx.save();
+  ctx.translate(u.x, y);
+  ctx.rotate(u.facing);
+  // четыре луча и винты
+  for (const [ox, oy] of [[-13, -11], [13, -11], [-13, 11], [13, 11]]) {
+    ctx.strokeStyle = pal.dark; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ox, oy); ctx.stroke();
+    ctx.save();
+    ctx.translate(ox, oy); ctx.rotate(G.time * 18 + u.id);
+    ctx.strokeStyle = 'rgba(214,236,255,.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 3, 0, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, 3, 10, 0, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  // корпус
+  const g = ctx.createLinearGradient(0, -10, 0, 10);
+  g.addColorStop(0, pal.body2); g.addColorStop(0.55, pal.body); g.addColorStop(1, pal.darker);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(18,16,28,.65)'; ctx.lineWidth = 1.4; ctx.stroke();
+  // сенсор и ЭМИ-катушка
+  ctx.fillStyle = '#1e1830';
+  ctx.beginPath(); ctx.arc(8, 0, 4.4, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(195,170,255,${0.55 + 0.35 * Math.sin(G.time * 8 + u.id)})`;
+  ctx.beginPath(); ctx.arc(9, 0, 2.2, 0, TAU); ctx.fill();
+  ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.arc(-1, 0, 5 + i * 3, 0.5, TAU - 0.5); ctx.stroke();
+  }
+  ctx.fillStyle = pal.trim;
+  ctx.fillRect(-12, -2, 5, 4);
+  if (u.muzzle > 0) drawMuzzleFlash(16, 0, 0, 0.8);
+  ctx.restore();
+}
+
 function drawHarvester(u) {
   const ctx = CTX;
-  const pal = PAL[u.side];
+  const pal = palFor(u.side);
   shadowEllipse(u.x, u.y + 4, 28, 17, 0.34, 20);
   ctx.save();
   ctx.translate(u.x, u.y + (u.moving ? Math.sin(u.walk * 2.1) * 0.8 : 0));
@@ -1629,13 +1954,16 @@ function drawPile(p) {
 /* ── снаряды и частицы ───────────────────────────────────── */
 function drawHeli(u) {
   const ctx = CTX;
-  const pal = PAL[u.side];
+  const pal = palFor(u.side);
+  const vt = u.def.visual || u.type;
+  if (vt === 'emp_drone') return drawEmpDrone(u);
   const alt = u.def.alt || 58;
   const y = u.y - alt + Math.sin(G.time * 2.1 + u.id) * 1.8;
   shadowEllipse(u.x + 8, u.y + 8, 26, 12, 0.24, 18);
   ctx.save();
   ctx.translate(u.x, y);
   ctx.rotate(u.facing);
+  if (vt === 'stratos_gunship') ctx.scale(1.24, 1.08);
   // хвостовая балка
   const tg = ctx.createLinearGradient(-38, 0, 14, 0);
   tg.addColorStop(0, pal.dark); tg.addColorStop(0.6, pal.body); tg.addColorStop(1, pal.body2);
@@ -1709,6 +2037,17 @@ function drawHeli(u) {
   ctx.beginPath(); ctx.arc(1, 0, 4.2, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(220,230,200,.35)';
   ctx.beginPath(); ctx.arc(0.2, -0.8, 1.5, 0, TAU); ctx.fill();
+  if (vt === 'stratos_gunship') {
+    ctx.fillStyle = pal.dark;
+    for (const side of [-1, 1]) {
+      roundRect(ctx, -8, side * 18 - 4, 26, 8, 3); ctx.fill();
+      ctx.strokeStyle = pal.trim; ctx.lineWidth = 1; ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i % 2 ? pal.accent : '#2b2e25';
+        ctx.beginPath(); ctx.arc(2 + i * 6, side * 18, 2.2, 0, TAU); ctx.fill();
+      }
+    }
+  }
   // вспышка
   if (u.muzzle > 0) drawMuzzleFlash(13, 0, 0, 0.8);
   ctx.restore();
@@ -1716,13 +2055,16 @@ function drawHeli(u) {
 
 function drawPlane(u) {
   const ctx = CTX;
-  const pal = PAL[u.side];
+  const pal = palFor(u.side);
+  const vt = u.def.visual || u.type;
   const alt = u.def.alt || 96;
   const y = u.y - alt;
   shadowEllipse(u.x + 14, u.y + 10, 22, 9, 0.2, 16);
   ctx.save();
   ctx.translate(u.x, y);
   ctx.rotate(u.facing);
+  if (vt === 'vector_jet') ctx.scale(0.88, 0.72);
+  else if (vt === 'stratos_bomber') ctx.scale(1.3, 1.12);
   // фюзеляж
   const bg = ctx.createLinearGradient(0, -9, 0, 9);
   bg.addColorStop(0, pal.body2); bg.addColorStop(0.5, pal.body); bg.addColorStop(1, pal.darker);
@@ -1767,6 +2109,26 @@ function drawPlane(u) {
   ctx.strokeStyle = 'rgba(230,240,215,.35)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(8, -4.6); ctx.lineTo(-18, -4.2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(8, 4.6); ctx.lineTo(-18, 4.2); ctx.stroke();
+  if (vt === 'vector_jet') {
+    ctx.strokeStyle = 'rgba(130,245,255,.8)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(2, -12); ctx.lineTo(15, -4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(2, 12); ctx.lineTo(15, 4); ctx.stroke();
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath(); ctx.arc(9, 0, 2.2, 0, TAU); ctx.fill();
+  } else if (vt === 'stratos_bomber') {
+    ctx.fillStyle = pal.darker;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 2; i++) {
+        const ex = -10 + i * 14, ey = side * 15;
+        roundRect(ctx, ex - 5, ey - 3, 14, 6, 2.5); ctx.fill();
+        ctx.fillStyle = pal.trim;
+        ctx.fillRect(ex + 7, ey - 1.5, 2.4, 3);
+        ctx.fillStyle = pal.darker;
+      }
+    }
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-14, -3, 3, 6);
+  }
   if (u.muzzle > 0) drawMuzzleFlash(23, 0, 0, 0.65);
   ctx.restore();
 }

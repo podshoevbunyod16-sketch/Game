@@ -353,7 +353,7 @@ function spawnProjectile(shooter, target, wx, wy, weaponType) {
   const tLift = target.kind === 'unit' && target.def.flying ? (target.def.alt || 0) : 0;
   G.projectiles.push({
     origin3d, distance3d: Math.max(1, dist(wx, wy, entCX(target), entCY(target) - tLift)),
-    visual: shooter.type === 'artillery' ? 'artillery' : shooter.type === 'plane' ? 'bomb' : kind,
+    visual: (shooter.def.visual || shooter.type) === 'artillery' ? 'artillery' : ((shooter.def.visual || shooter.type) === 'plane' || (shooter.def.visual || shooter.type) === 'stratos_bomber') ? 'bomb' : kind,
     kind, side: shooter.side, x: wx, y: wy, px: wx, py: wy,
     tx: entCX(target), ty: entCY(target) - tLift, targetId: target.id,
     speed, dmg: defDmg, splash, life: 3,
@@ -754,7 +754,11 @@ function updateBuildings(dt) {
         const sp = spawnPointFor(b);
         const u = spawnUnit(q.type, b.side, sp.x, sp.y, { facing: Math.PI / 2 });
         if (u) {
-          if (b.rally) setUnitPath(u, b.rally.x, b.rally.y, u.pad);
+          if (b.rally) {
+            u.order = { kind: 'move', x: b.rally.x, y: b.rally.y };
+            u.targetId = 0;
+            setUnitPath(u, b.rally.x, b.rally.y, u.pad);
+          }
           if (b.side === 'player') {
             Sound.fx('done');
             if (u.def.harvester) notify('Харвестер готов к работе', 'good');
@@ -1310,6 +1314,7 @@ function recalcPower() {
 
 function updateWorld(dt) {
   updateResearch(dt);
+  updateReinforcements(dt);
   for (const arc of G.shockArcs) arc.life -= dt;
   G.shockArcs = G.shockArcs.filter(a => a.life > 0);
   updateBuildings(dt);

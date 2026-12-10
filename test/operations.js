@@ -190,7 +190,73 @@ for (const key of Object.keys(MAPS)) {
   obstacleCounts.push(G.staticBlocks.reduce((n, v) => n + v, 0));
   startGame('normal');
   __assert(G.piles[0].maxAmount === Math.round(PILE_SPOTS[0].amount * MAPS[key].resources), 'map resource multiplier: ' + key);
+  __assert(BIOMES[MAPS[key].biome], 'biome exists: ' + key);
+  centerOn(1536, 1536); renderFrame();
 }
 __assert(new Set(obstacleCounts).size === 3, 'three maps have different obstacle layouts');
 G.map = 'dunes'; startGame('normal');
-console.log('OPERATIONS OK: doctrines, 5 tanks, 8 technologies, hackers, shock, persistent fog, selection gestures, 3 maps');
+
+// Signature rosters and research are exclusive to each doctrine.
+G.general = 'armor';
+__assert(generalRoster('player').veh.includes('juggernaut'), 'armor roster unlocks its super-heavy tank');
+G.general = 'balanced';
+__assert(!generalRoster('player').veh.includes('juggernaut'), 'foreign signature units stay locked');
+const sigLab = spawnBuilding('armory', 'player', 50, 1600, { constructing: true });
+sigLab.constructing = false;
+G.credits.player = 200000;
+__assert(!beginResearch('quantum_net'), 'cannot research another general signature tech');
+__assert(beginResearch('network_war'), 'balanced signature research starts');
+updateResearch(1000);
+const sigTank = spawnUnit('tank', 'player', 650, 1600);
+__assert(Math.abs(sigTank.def.sight - UNIT_DEFS.tank.sight * 1.2) < 0.001, 'signature research applies its sight bonus');
+
+// Every doctrine owns signature units, a building, a tower and a technology.
+for (const general of Object.keys(GENERALS)) {
+  G.general = general;
+  const roster = generalRoster('player');
+  __assert(roster.inf.length + roster.veh.length + roster.air.length > 0, general + ' has signature units');
+  __assert(roster.struct.length > 0, general + ' has a signature building');
+  __assert(roster.def.length > 0, general + ' has a signature tower');
+  __assert(TECHS[GENERAL_TECH[general]]?.general === general, general + ' has a signature technology');
+}
+for (const [key, def] of Object.entries(UNIT_DEFS)) {
+  if (def.general) __assert(def.customVisual && def.visual === def.sprite, 'signature unit has unique art: ' + key);
+}
+for (const [key, def] of Object.entries(BUILD_DEFS)) {
+  if (def.general) __assert(def.customVisual && def.visual === def.sprite, 'signature structure has unique art: ' + key);
+}
+for (const key of Object.keys(MAPS)) __assert(BIOMES[MAPS[key].biome], 'map has a distinct biome: ' + key);
+
+// Battle formats set the number of starting combat squads on both sides.
+G.format = '3v2'; startGame('normal');
+__assert(unitsOf('player').filter(u => !u.def.harvester).length === 3, '3v2 gives the player three squads');
+__assert(combatOf('enemy').length === 2, '3v2 gives the enemy two squads');
+G.format = '1v2'; startGame('normal');
+__assert(unitsOf('player').filter(u => !u.def.harvester).length === 1, '1v2 gives the player one squad');
+__assert(combatOf('enemy').length === 2, '1v2 gives the enemy two squads');
+const armyBefore = unitsOf('player').length;
+activateBuild('juggernaut');
+__assert(unitsOf('player').length === armyBefore && !G.placing, 'hotkeys cannot activate another general signature unit');
+G.format = '2v1'; startGame('normal');
+const waveBefore = unitsOf('player').length;
+G.reinforce.player = 0;
+updateReinforcements(1);
+__assert(unitsOf('player').length === waveBefore + 2, 'reinforcement wave follows the chosen format');
+
+// Signature art and structures render without exceptions for every doctrine.
+for (const general of Object.keys(GENERALS)) {
+  G.general = general; G.format = '2v2'; startGame('normal');
+  const roster = generalRoster('player');
+  for (const type of [...roster.inf, ...roster.veh, ...roster.air]) {
+    const unit = spawnUnit(type, 'player', 900, 1850);
+    __assert(unit && unit.def.customVisual, 'signature unit spawns with custom art: ' + type);
+  }
+  for (const type of [...roster.struct, ...roster.def]) {
+    const structure = spawnBuilding(type, 'player', 700, 1700, { constructing: true });
+    structure.constructing = false;
+    __assert(structure && structure.def.customVisual, 'signature structure spawns with custom art: ' + type);
+  }
+  centerOn(850, 1800);
+  renderFrame();
+}
+console.log('OPERATIONS OK: doctrines, signatures, battle formats, 5 tanks, technologies, hackers, shock, persistent fog, selection gestures, 3 maps');

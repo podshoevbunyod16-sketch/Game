@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" role="img" aria-label="Генерал Стратос">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f3f38"/>
+      <stop offset=".55" stop-color="#0a2725"/>
+      <stop offset="1" stop-color="#04120f"/>
+    </linearGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a6ddc7"/>
+      <stop offset=".5" stop-color="#6fae97"/>
+      <stop offset="1" stop-color="#2e5a4c"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f8f7f"/>
+      <stop offset=".5" stop-color="#c8fff0"/>
+      <stop offset="1" stop-color="#2f8f7f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".6">
+      <stop offset="0" stop-color="#8fe2c0" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#8fe2c0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="160" height="200" fill="url(#bg)"/>
+  <circle cx="80" cy="88" r="70" fill="url(#glow)"/>
+  <g stroke="#8fe2c0" stroke-opacity=".16" fill="none">
+    <path d="M8 48h144M8 152h144M20 8v184M140 8v184"/>
+    <path d="M8 100c24-16 48-16 72 0s48 16 72 0"/>
+    <path d="M8 112c24-16 48-16 72 0s48 16 72 0"/>
+  </g>
+  <path d="M12 200c6-36 30-56 68-56s62 20 68 56z" fill="#071a16"/>
+  <path d="M22 200c4-28 24-46 58-46s54 18 58 46z" fill="url(#armor)"/>
+  <path d="M36 200c3-20 20-34 44-34s41 14 44 34z" fill="#2e5a4c"/>
+  <path d="M56 152h48l-4 26H60z" fill="#3f7564"/>
+  <path d="M73 124h14v26H73z" fill="#a6ddc7"/>
+  <path d="M54 70c0-24 11-38 26-38s26 14 26 38v18c0 22-11 36-26 36s-26-14-26-36z" fill="url(#armor)"/>
+  <path d="M48 72c3-36 14-52 32-52s29 16 32 52z" fill="#2e5a4c"/>
+  <path d="M50 70c2-26 11-38 30-38s28 12 30 38z" fill="#3f7564"/>
+  <path d="M52 78h56l-6 20H58z" fill="url(#visor)"/>
+  <path d="M52 78h56l-6 20H58z" fill="none" stroke="#d9fff4" stroke-opacity=".65"/>
+  <path d="M58 82l8 8M74 82l6 8M94 82l-6 8M108 82l-8 8" stroke="#eafff9" stroke-opacity=".5" stroke-width="1.2"/>
+  <path d="M66 106c4 6 24 6 28 0" fill="none" stroke="#2e5a4c" stroke-width="3"/>
+  <path d="M70 112h20l-3 8H73z" fill="#1c3b32"/>
+  <g stroke="#a6ddc7" stroke-width="1.6" opacity=".6">
+    <path d="M62 112h4M94 112h4"/>
+  </g>
+  <path d="M36 160l-18-12 8 30zM124 160l18-12-8 30z" fill="#2e5a4c"/>
+  <g fill="#d9fff4" opacity=".8">
+    <path d="M80 164l22 7-22 7-22-7z" fill="#2e5a4c"/>
+    <path d="M80 162l20 7-20 6-20-6z" fill="#d9fff4" opacity=".25"/>
+    <path d="M80 168l10 3-10 3-10-3z"/>
+  </g>
+</svg>

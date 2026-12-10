@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" role="img" aria-label="Генерал Вектор">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10344a"/>
+      <stop offset=".55" stop-color="#0b2133"/>
+      <stop offset="1" stop-color="#050f19"/>
+    </linearGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9db9cd"/>
+      <stop offset=".5" stop-color="#6d8ba3"/>
+      <stop offset="1" stop-color="#324656"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2b7d92"/>
+      <stop offset=".5" stop-color="#8ff3ff"/>
+      <stop offset="1" stop-color="#2b7d92"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".6">
+      <stop offset="0" stop-color="#66d9ef" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#66d9ef" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="160" height="200" fill="url(#bg)"/>
+  <circle cx="80" cy="88" r="70" fill="url(#glow)"/>
+  <g stroke="#66d9ef" stroke-opacity=".18" fill="none">
+    <path d="M8 40h144M8 160h144M30 8v184M130 8v184"/>
+    <circle cx="80" cy="92" r="52"/>
+  </g>
+  <path d="M18 200c4-34 27-52 62-52s58 18 62 52z" fill="#0a1a27"/>
+  <path d="M28 200c3-26 22-42 52-42s49 16 52 42z" fill="url(#armor)" opacity=".9"/>
+  <path d="M42 200c2-18 17-30 38-30s36 12 38 30z" fill="#22303c"/>
+  <path d="M56 152h48l-4 24H60z" fill="#324656"/>
+  <path d="M73 128h14v22H73z" fill="#9db9cd"/>
+  <path d="M60 66c0-21 9-32 20-32s20 11 20 32v20c0 20-9 34-20 34s-20-14-20-34z" fill="url(#armor)"/>
+  <path d="M56 66c2-27 11-40 24-40s22 13 24 40z" fill="#22303c"/>
+  <path d="M57 63h46l-4 13H61z" fill="#324656"/>
+  <path d="M61 78h38v12H61z" rx="4" fill="url(#visor)"/>
+  <path d="M61 78h38v12H61z" fill="none" stroke="#c8f9ff" stroke-opacity=".7"/>
+  <path d="M72 105c5 4 11 4 16 0" fill="none" stroke="#22303c" stroke-width="2"/>
+  <path d="M58 60l6-6M102 60l-6-6" stroke="#a8c9e6" stroke-width="2"/>
+  <path d="M118 74l10-22" stroke="#6d8ba3" stroke-width="3"/>
+  <circle cx="129" cy="50" r="4" fill="#66d9ef"/>
+  <path d="M33 172l-9-18 20 7zM127 172l9-18-20 7z" fill="#a8c9e6" opacity=".7"/>
+  <g fill="#ffd97a">
+    <circle cx="80" cy="174" r="7"/>
+    <path d="M80 168l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#22303c"/>
+  </g>
+</svg>

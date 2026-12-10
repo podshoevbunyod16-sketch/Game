@@ -211,6 +211,22 @@ if (producers.length) {
   G.rallyMode = true;
   tapAction(1520, 1720);
   __assert(!G.rallyMode && Math.abs(producers[0].rally.x - 1520) < 1, 'rally mode sets flag and exits');
+
+  // Produced units must move to the rally point, not idle at the factory exit.
+  const seen = new Set(unitsOf('player').map(u => u.id));
+  const rally = producers[0].rally;
+  const rallyEnq = enqueueUnit('rifle', 'player');
+  __assert(rallyEnq.ok, 'rally test unit enqueued: ' + (rallyEnq.reason || ''));
+  const rallyQueue = producers[0].queue.find(q => q.type === 'rifle');
+  __assert(rallyQueue, 'rally test unit queued at producer');
+  rallyQueue.t = rallyQueue.total;
+  __step(50);
+  const fresh = unitsOf('player').find(u => !seen.has(u.id) && u.type === 'rifle');
+  __assert(fresh && fresh.order.kind === 'move' && Math.abs(fresh.order.x - rally.x) < 1, 'produced unit receives rally move order');
+  const rallyD0 = dist(fresh.x, fresh.y, rally.x, rally.y);
+  for (let i = 0; i < 400; i++) __step(50);
+  const rallyD1 = dist(fresh.x, fresh.y, rally.x, rally.y);
+  __assert(rallyD1 < rallyD0 - 100, 'produced unit exits producer and moves toward rally point');
 }
 
 // Local map / HUD / render calls

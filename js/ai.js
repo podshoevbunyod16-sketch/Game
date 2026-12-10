@@ -92,12 +92,16 @@ function aiEconomy() {
   const need = [];
   const hasArmory = hasBuilding('enemy', 'armory');
   const strategy = doctrine('enemy');
+  const roster = generalRoster('enemy');
 
   if (!aiHas('power') || power < 1) need.push('power');
   if (!aiHas('barracks')) need.push('barracks');
   if (!aiHas('factory')) need.push('factory');
   if (aiHas('barracks') && !aiHas('supply') && G.time > 20) need.push('supply');
   if ((G.time > 80 || ai.wave >= 1) && !hasArmory) need.push('armory');
+  for (const type of roster.struct) {
+    if (!aiHas(type) && G.time > 45) need.push(type);
+  }
 
   const defenses = aiCount('turret') + aiCount('gun_tower') + aiCount('rocket_tower') + aiCount('shock_tower');
   const defCap = Math.min(8, 1 + Math.floor(ai.wave * 1.1));
@@ -105,6 +109,10 @@ function aiEconomy() {
     if (ai.wave < 1) need.push('gun_tower');
     else if (ai.wave < 3) need.push(pick(['gun_tower', 'turret']));
     else need.push(strategy === 'cyber' ? 'shock_tower' : pick(['turret', 'gun_tower', 'rocket_tower']));
+  }
+  if (roster.def.length && aiHas('barracks') && ai.wave >= 2) {
+    const type = roster.def[0];
+    if (aiCount(type) < 2) need.push(type);
   }
   if (power < 4 && aiCount('power') < 4) need.push('power');
   if (ai.wave >= 2 && aiCount('factory') < 2) need.push('factory');
@@ -127,24 +135,26 @@ function aiEconomy() {
   if (vehP && harvesters < 3 && units.length < cap && G.credits.enemy >= 800) {
     enqueueUnit('harvester', 'enemy');
   }
-  const infTypes = hasArmory ? ['rifle', 'mg', 'rpg', 'sniper'] : ['rifle', 'mg', 'rpg'];
+  const infTypes = hasArmory ? ['rifle', 'mg', 'rpg', 'sniper', ...roster.inf] : ['rifle', 'mg', 'rpg'];
   if (strategy === 'cyber' && units.filter(u => u.type === 'hacker').length < 3) infTypes.push('hacker');
   if (hasArmory && G.credits.enemy > 2200 && !G.researchQueue.enemy) {
     const preferences = strategy === 'armor' ? ['armor', 'weapons', 'logistics', 'engines'] : strategy === 'air' ? ['weapons', 'engines', 'armor', 'optics'] : strategy === 'cyber' ? ['networks', 'weapons', 'armor'] : ['weapons', 'armor', 'optics'];
-    const key = preferences.find(k => !G.research.enemy[k]);
+    preferences.unshift(GENERAL_TECH[strategy]);
+    const key = preferences.find(k => k && TECHS[k] && !G.research.enemy[k]);
     if (key) beginResearch(key, 'enemy');
   }
   if (infP && infP.queue.length < 2 && units.length < cap) aiQueue(infTypes, 430);
   const vehTypes = hasArmory
     ? (strategy === 'cyber' ? ['shock_tank', 'rocket_tank', 'aa_tank'] : ['tank', 'rocket_tank', 'heavy_tank', 'siege_tank'])
     : ['tank', 'scout', 'light_tank', 'aa_tank', 'flame_tank'];
+  if (hasArmory) vehTypes.push(...roster.veh);
   if (hasArmory && G.research.enemy.weapons) vehTypes.push('rail_tank');
   if (vehP && vehP.queue.length < 2 && units.length < cap) aiQueue(vehTypes, 630);
   if (hasArmory && vehP && vehP.queue.length < 1 && units.length < cap && Math.random() < 0.3) {
     aiQueue(['artillery'], 1300);
   }
   if (hasArmory && airP && airP.queue.length < 2 && units.length < cap && Math.random() < (strategy === 'air' ? 0.85 : 0.4)) {
-    aiQueue(strategy === 'air' ? ['plane', 'heli', 'plane'] : ['heli', 'plane'], 1100);
+    aiQueue(strategy === 'air' ? ['plane', 'heli', ...roster.air, 'plane'] : ['heli', 'plane', ...roster.air], 1100);
   }
   // лёгкое подкрепление на высокой сложности
   if (d === DIFF.hard && Math.random() < 0.15 && units.length < cap) {
@@ -218,7 +228,8 @@ function aiDefend() {
 function updateAI(dt) {
   if (G.over || !G.ai) return;
   const d = DIFF[G.difficulty];
-  G.credits.enemy += d.income * dt;
+  const format = FORMATS[G.format] || FORMATS['2v2'];
+  G.credits.enemy += d.income * dt * (0.85 + format.enemy * 0.15);
   const ai = G.ai;
   ai.think -= dt;
   if (ai.think <= 0) {

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" role="img" aria-label="Генерал Бастион">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a3417"/>
+      <stop offset=".55" stop-color="#2b1d0e"/>
+      <stop offset="1" stop-color="#140d06"/>
+    </linearGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c6a778"/>
+      <stop offset=".5" stop-color="#9b7c4f"/>
+      <stop offset="1" stop-color="#59422b"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffb066"/>
+      <stop offset=".5" stop-color="#ffe2a6"/>
+      <stop offset="1" stop-color="#ffb066"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".6">
+      <stop offset="0" stop-color="#f4bd6a" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#f4bd6a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="160" height="200" fill="url(#bg)"/>
+  <circle cx="80" cy="88" r="70" fill="url(#glow)"/>
+  <g stroke="#c6a778" stroke-opacity=".16" fill="none">
+    <path d="M8 42h144M8 158h144M26 8v184M134 8v184"/>
+    <path d="M14 14l132 172M146 14L14 186"/>
+  </g>
+  <path d="M10 200c6-36 30-56 70-56s64 20 70 56z" fill="#1a120a"/>
+  <path d="M20 200c4-28 24-46 60-46s56 18 60 46z" fill="url(#armor)"/>
+  <path d="M34 200c3-20 20-34 46-34s43 14 46 34z" fill="#3c2c1c"/>
+  <path d="M52 200l6-32h44l6 32z" fill="#59422b"/>
+  <g stroke="#2b1d0e" stroke-width="2" fill="none" opacity=".7">
+    <path d="M26 174h108M24 184h112"/>
+  </g>
+  <path d="M60 72c0-22 9-34 20-34s20 12 20 34v18c0 21-9 35-20 35s-20-14-20-35z" fill="url(#armor)"/>
+  <path d="M54 70c2-33 12-48 26-48s24 15 26 48z" fill="#59422b"/>
+  <path d="M54 70h52l-3 18H57z" fill="#3c2c1c"/>
+  <path d="M58 84h44v11H58z" fill="url(#visor)"/>
+  <path d="M58 84h44v11H58z" fill="none" stroke="#ffe2a6" stroke-opacity=".6"/>
+  <path d="M66 106h28v6H66z" fill="#3c2c1c"/>
+  <path d="M66 106h28" stroke="#c6a778" stroke-width="1.4" opacity=".55"/>
+  <g fill="#2b1d0e">
+    <circle cx="64" cy="60" r="3"/><circle cx="96" cy="60" r="3"/>
+    <circle cx="62" cy="76" r="2.2"/><circle cx="98" cy="76" r="2.2"/>
+  </g>
+  <path d="M44 156l-16-14 6 30zM116 156l16-14-6 30z" fill="#59422b"/>
+  <path d="M43 162l-9-8 3 18zM117 162l9-8-3 18z" fill="#c6a778" opacity=".6"/>
+  <g fill="#ffd97a">
+    <path d="M80 160l9 5v11l-9 6-9-6v-11z" fill="#3c2c1c"/>
+    <path d="M80 164l5 3v6l-5 3-5-3v-6z"/>
+  </g>
+</svg>
