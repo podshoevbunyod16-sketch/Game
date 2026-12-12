@@ -1,11 +1,16 @@
-import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+const assert = require('node:assert/strict');
+const { existsSync, readFileSync } = require('node:fs');
 const html = readFileSync('index.html', 'utf8');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const renderer = readFileSync('src/renderer3d.js', 'utf8');
 assert(!html.includes('js/native.js'), 'browser entry must not load a native bridge');
 assert(!existsSync('android'), 'Android project must not be part of the browser-only repository');
 assert(!existsSync('godot'), 'Godot project must not be part of the browser-only repository');
 assert(!existsSync('js/native.js'), 'native bridge file must not exist');
 assert(!pkg.scripts['build:android-assets'], 'Android build script must not exist');
 assert(pkg.scripts['build'], 'browser build script must exist');
+assert.match(renderer, /function spawnBuildingWreck\(/, 'buildings need a visual collapse and debris system');
+assert.match(renderer, /function updateVisualPhysics\(/, 'wreck debris and particles need frame-based physics');
+assert.match(renderer, /emitVisualBurst\(e\.cx,e\.cy/, 'damaged buildings need smoke/fire feedback');
+assert.match(renderer, /chain\.userData=\{length,width,pads:52\}/, 'tank tracks retain individual animated pads');
 console.log('BROWSER-ONLY CHECKS PASSED');

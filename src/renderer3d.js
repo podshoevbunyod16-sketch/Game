@@ -29,6 +29,9 @@ let wanted = true, failed = false, profile = 'high';
 let lossMessage = false, hemisphere, environmentTarget, environmentDirty = false, lightingKey = 'day';
 const surfaceMaps = {};
 const records = new Map();
+const wrecks = [];
+const visualParticles = [];
+let debrisGeometry, debrisConcrete, debrisMetal, visualFxTime = 0;
 const imported = {};
 const metrics = { draws: 0, triangles: 0, models: 0 };
 const api = {
@@ -241,6 +244,41 @@ function updateChain(chain,phase){
     chainDummy.position.set(x,(side?1:-1)*width/2,z);chainDummy.rotation.set(0,angle,0);chainDummy.scale.setScalar(1);chainDummy.updateMatrix();chain.setMatrixAt(side*pads+i,chainDummy.matrix);
   }
   chain.instanceMatrix.needsUpdate=true;
+}
+
+function emitVisualBurst(x,y,z,scale=1,smokeOnly=false){
+  const count=smokeOnly?9:34;
+  for(let i=0;i<count;i++){
+    const a=Math.random()*TAU3,speed=(smokeOnly?8:18+Math.random()*72)*scale;
+    const life=smokeOnly?1.8+Math.random()*1.5:0.55+Math.random()*2.1;
+    visualParticles.push({x:x+(Math.random()-.5)*8,y:y+(Math.random()-.5)*8,z:z+Math.random()*8,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,vz:(smokeOnly?18:24+Math.random()*75)*scale,life,maxLife:life,size:(smokeOnly?5:2+Math.random()*5)*scale,type:smokeOnly||i>count*.48?'smoke':'fire'});
+  }
+  if(visualParticles.length>600)visualParticles.splice(0,visualParticles.length-600);
+}
+function spawnBuildingWreck(item){
+  if(item.wrecked)return;item.wrecked=true;
+  const e=item.entity,x=e.cx??e.x,y=e.cy??e.y,w=e.w||96,h=e.h||96;
+  emitVisualBurst(x,y,12,1.25,false);
+  if(!debrisGeometry)debrisGeometry=new THREE.BoxGeometry(1,1,1);
+  if(!debrisConcrete)debrisConcrete=mat('wreck-concrete','#77766e',.04,.96);
+  if(!debrisMetal)debrisMetal=mat('wreck-metal','#4d514d',.72,.58);
+  for(let i=0;i<24;i++){
+    const sx=5+Math.random()*13,sy=4+Math.random()*12,sz=4+Math.random()*13;
+    const part=new THREE.Mesh(debrisGeometry,i%5===0?debrisMetal:debrisConcrete);
+    part.scale.set(sx,sy,sz);part.position.set(x+(Math.random()-.5)*w*.82,-y+(Math.random()-.5)*h*.82,10+Math.random()*55);
+    part.rotation.set(Math.random()*TAU3,Math.random()*TAU3,Math.random()*TAU3);part.castShadow=profile==='high';part.receiveShadow=true;scene.add(part);
+    const a=Math.random()*TAU3,speed=18+Math.random()*86;
+    wrecks.push({mesh:part,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,vz:28+Math.random()*100,rx:(Math.random()-.5)*8,ry:(Math.random()-.5)*8,rz:(Math.random()-.5)*8,life:5.5+Math.random()*2.5,maxLife:8});
+  }
+  item.root.visible=false;
+}
+function updateVisualPhysics(){
+  const dt=Math.min(.05,Math.max(0,G.time-visualFxTime));visualFxTime=G.time;
+  if(dt>0){
+    for(let i=visualParticles.length-1;i>=0;i--){const p=visualParticles[i];p.life-=dt;if(p.life<=0){visualParticles.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.z=Math.max(1,p.z+p.vz*dt);p.vx*=Math.max(0,1-dt*.7);p.vy*=Math.max(0,1-dt*.7);p.vz-=p.type==='smoke'?7*dt:46*dt;p.size*=p.type==='smoke'?1+dt*.32:Math.max(.45,1-dt*.5);}
+    for(let i=wrecks.length-1;i>=0;i--){const w=wrecks[i],m=w.mesh;w.life-=dt;if(w.life<=0){scene.remove(m);wrecks.splice(i,1);continue;}w.vz-=150*dt;m.position.x+=w.vx*dt;m.position.y-=w.vy*dt;m.position.z+=w.vz*dt;m.rotation.x+=w.rx*dt;m.rotation.y+=w.ry*dt;m.rotation.z+=w.rz*dt;if(m.position.z<2){m.position.z=2;w.vz=Math.abs(w.vz)*.2;w.vx*=.72;w.vy*=.72;w.rx*=.65;w.ry*=.65;w.rz*=.65;}if(w.life<1)m.scale.multiplyScalar(Math.max(.94,1-dt*.8));}
+  }
+  metrics.activeWrecks=wrecks.length;metrics.activeVisualParticles=visualParticles.length;
 }
 function tank(type, side) {
   const root = new THREE.Group(), body = group(root, 'body'), a = armor(side);
@@ -696,6 +734,7 @@ function updateEntities() {
     if(item.turret)item.turret.rotation.z=b?-e.turret:-(e.turret-e.facing);
     if(item.recoil)item.recoil.position.x=-(e.recoil||0)*22;
     if(item.chain && e.moving && (profile==='high'||!item.chainTime||G.time-item.chainTime>=.06)){updateChain(item.chain,e.walk*2.3);item.chainTime=G.time;}
+    if(b){const hp=e.hp/Math.max(1,e.maxHp);if(hp<.42&&hp>0&&G.time-(item.lastDamageFx||0)>1.35){emitVisualBurst(e.cx,e.cy,24,.62,true);item.lastDamageFx=G.time;}if(hp<.22&&hp>0&&G.time-(item.lastFireFx||0)>2.1){emitVisualBurst(e.cx,e.cy,18,.38,false);item.lastFireFx=G.time;}}
     const target=byId(e.targetId||e.aimId);
     if(item.gun && target && !target.dead && e.def.tankClass){const targetZ=target.def.flying?(target.def.alt||0):12;item.gun.rotation.y=-clamp(Math.atan2(targetZ-29,Math.max(10,rangeTo(e,target))),-.1,.55);}
     if(item.flash)item.flash.visible=!!(e.muzzle>0) && !(e.def.weapon||e.def).shock;
@@ -716,7 +755,7 @@ function updateEntities() {
     // Ring belongs on ground, not above the aircraft.
     item.ring.position.z=-alt+.6;
   }
-  for(const[id,item]of records)if(!alive.has(id)){scene.remove(item.root);records.delete(id);}
+  for(const[id,item]of records)if(!alive.has(id)){if(item.entity?.dead){if(item.entity.kind==='building')spawnBuildingWreck(item);else if(item.entity.def?.tankClass)emitVisualBurst(item.entity.x,item.entity.y,18,.82,false);else emitVisualBurst(item.entity.x,item.entity.y,10,.42,true);}scene.remove(item.root);records.delete(id);}
   if(scenery)for(const child of scenery.children)child.visible=explored(child.position.x,-child.position.y);
   metrics.models=records.size;
 }
@@ -727,6 +766,7 @@ const maxFX=400;
 function instance(geometry,material,count){const m=new THREE.InstancedMesh(geometry,material,count);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;scene.add(m);return m;}
 function put(inst,index,x,y,z,sx,sy=sx,sz=sx){dummy.position.set(x,-y,z);dummy.rotation.set(0,0,0);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();inst.setMatrixAt(index,dummy.matrix);}
 function updateEffects() {
+  updateVisualPhysics();
   if(!smokeInstances){smokeInstances=instance(effectGeometry,effectMaterial,maxFX);fireInstances=instance(effectGeometry,sparkMaterial,maxFX);resourceInstances=instance(geo('resource',()=>new THREE.BoxGeometry(1,1,1)),mat('resource','#88774b',.7,.6),100);}
   let smoke=0,fire=0;
   for(const p of G.particles){
@@ -735,6 +775,7 @@ function updateEffects() {
     if(spark&&fire<maxFX)put(fireInstances,fire++,p.x,p.y,Math.max(3,(1-p.life/(p.maxLife||1))*12),Math.max(.6,p.size*.45));
     else if(smoke<maxFX)put(smokeInstances,smoke++,p.x,p.y,Math.max(3,(1-p.life/(p.maxLife||1))*22),Math.max(1,p.size*.85));
   }
+  for(const p of visualParticles){if(!explored(p.x,p.y))continue;const t=1-p.life/p.maxLife;if(p.type==='fire'&&fire<maxFX)put(fireInstances,fire++,p.x,p.y,p.z,Math.max(.8,p.size*(1-t*.55)),Math.max(.8,p.size*.55),Math.max(.8,p.size*.55));else if(p.type==='smoke'&&smoke<maxFX)put(smokeInstances,smoke++,p.x,p.y,p.z,Math.max(1,p.size*(.7+t)),Math.max(1,p.size*.75),Math.max(1,p.size*.85));}
   for(const item of records.values()){const e=item.entity;if(!item.root.visible||!(e.muzzle>0)||(e.def.weapon||e.def).shock||fire>=maxFX)continue;const b=e.kind==='building',a=e.turret||e.facing||0,x=b?e.cx:e.x,y=b?e.cy:e.y;put(fireInstances,fire++,x+Math.cos(a)*(b?45:35),y+Math.sin(a)*(b?45:35),(e.def.alt||0)+(b?38:22),5,2,2);}
   smokeInstances.count=smoke;fireInstances.count=fire;smokeInstances.instanceMatrix.needsUpdate=fireInstances.instanceMatrix.needsUpdate=true;
   if(!projectilePools.bullet){
