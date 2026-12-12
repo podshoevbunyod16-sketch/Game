@@ -336,6 +336,16 @@ function infantry(type, side) {
   for (const y of [-2.5, 2.5]) box(body, 1.8, 2, 3, 5, y, 5, uniform);
   sphere(body, 3.2, 0, 0, 14, mat('skin', '#b89a7a', 0, .84), .85, .95, 1.2);
   sphere(body, 3.6, -.3, 0, 15.6, uniform, 1.1, 1.1, .7);
+  // Field helmet details, goggles, plate carrier, magazine pouches and backpack.
+  const kit = mat('field-kit', '#394238', .04, .94);
+  const lens = mat('goggle-lens', '#182d32', .48, .18);
+  box(body,5.5,7.8,2,-.3,0,18.2,uniform);
+  box(body,3.6,1.1,1.2,1.2,-2.1,15.8,lens);
+  box(body,3.6,1.1,1.2,1.2,2.1,15.8,lens);
+  box(body,7,5,8,-5.8,0,5,kit);
+  for(const py of [-3.5,0,3.5]) box(body,2.2,2.4,3,1.2,py,7,mat('pouch','#555746',0,.98));
+  box(body,4,8,10,-7.5,0,10,kit);
+  box(body,1,8,2,-5,0,11,steel());
   box(body, 1, 5, 1.4, 2.9, 0, 14, black());
   const gun = group(body, 'gun', 3, -2, 4);
   box(gun, type === 'sniper' ? 17 : 11, 1.1, 1.5, 5, 0, 0, black());
@@ -441,8 +451,66 @@ function building(type, side) {
     }
     box(root,size*.81,3,4,0,-size*.38,height-2,trim(side));
     const front = size*.37 + 1;
-    box(root, size*.33, 3, height*.62, 0, -front, height*.31+7, black());
-    for (let z=10;z<height*.65;z+=5) box(root,size*.31,3.7,1.1,0,-front-1,z,steel());
+    // Recessed windows, lintels, sills and balconies add believable street-scale architecture.
+    const windowGlass = mat('window-glass', '#263b43', .42, .24, { emissive:'#101b20', emissiveIntensity:.12 });
+    const windowFrame = mat('window-frame', '#aaa18d', .12, .78);
+    const windowRows = Math.max(2, Math.floor((height-16)/17));
+    const windowCols = Math.max(2, Math.floor(size/42));
+    for(let row=0;row<windowRows;row++) for(let col=0;col<windowCols;col++) {
+      const x=-size*.29+col*(size*.58/Math.max(1,windowCols-1)), z=13+row*17;
+      box(root,13,2.2,10,x,-front-1,z,black());
+      box(root,10,.8,7,x,-front-2.2,z,windowGlass);
+      box(root,11,1.4,1.4,x,-front-2.8,z-5.3,windowFrame);
+      box(root,11,1.4,1.4,x,-front-2.8,z+5.3,windowFrame);
+      box(root,1,1.1,9,x,-front-2.9,z,windowFrame);
+      if((row+col)%4===0) {
+        box(root,18,8,2,x,-front-7,z-6,wall);
+        box(root,18,1.1,5,x,-front-10,z-2,steel());
+        for(let k=-1;k<=1;k++) box(root,1,1,5,x+k*7,-front-10,z-2,steel());
+      }
+    }
+    // Side elevations with inset glazing, compressor boxes and rainwater pipes.
+    for(const sx of [-1,1]) {
+      for(let row=0;row<windowRows;row++) for(let col=0;col<3;col++) {
+        const y=-size*.25+col*size*.25, z=13+row*17;
+        box(root,2,12,10,sx*(size*.39+1),y,z,black());
+        box(root,1.1,9,7,sx*(size*.405+1),y,z,windowGlass);
+        box(root,1.5,13,1.2,sx*(size*.415+1),y,z-5.2,windowFrame);
+        box(root,1.5,13,1.2,sx*(size*.415+1),y,z+5.2,windowFrame);
+      }
+      for(let i=0;i<2;i++) {
+        const y=-size*.22+i*size*.44;
+        box(root,8,10,7,sx*(size*.405+4),y,20+i*17,steel());
+        box(root,5,1,4,sx*(size*.415+4),y,20+i*17,black());
+        cyl(root,.8,height,sx*(size*.405+7),size*.31,height/2+7,steel(),'z',6);
+      }
+    }
+    // Entrance canopy, recessed doorway, steps, parapet and rooftop utility equipment.
+    box(root,size*.38,12,3,0,-front-7,10,roof);
+    box(root,size*.27,3,17,0,-front-2,13,black());
+    for(let step=0;step<3;step++) box(root,size*.32-step*5,7,2,0,-front-10-step*5,step*2+1,wall);
+    box(root,size*.84,3,7,0,-size*.39,height+10,wall);
+    box(root,3,size*.78,7,-size*.405,0,height+10,wall);
+    box(root,3,size*.78,7,size*.405,0,height+10,wall);
+    for(let i=0;i<2;i++) {
+      const tx=-size*.2+i*size*.4;
+      cyl(root,8,13,tx,size*.12,height+18,steel(),'z',12);
+      cyl(root,8.5,2,tx,size*.12,height+25,roof,'z',12);
+      for(let k=0;k<3;k++) box(root,2,2,8,tx-5+k*5,size*.12,height+30,steel());
+    }
+    box(root,16,12,8,size*.22,size*.18,height+13,steel());
+    for(let k=0;k<4;k++) box(root,17,1,1,size*.22,size*.18-5+k*3,height+17,black());
+    if(type==='factory') {
+      for(let i=-1;i<=1;i++) {
+        const ridge=box(root,size*.8,5,4,0,i*size*.2,height+13,roof); ridge.rotation.y=.12;
+        for(let x=-size*.32;x<size*.33;x+=18) box(root,2,3,8,x,i*size*.2,height+18,steel());
+      }
+    } else if(type==='barracks') {
+      for(let i=-1;i<=1;i++) {
+        box(root,20,18,4,i*size*.22,-front-10,18,trim(side));
+        box(root,22,2,2,i*size*.22,-front-10,20,steel());
+      }
+    }
     for(let i=0;i<3;i++) { box(root, 21, 25, 9, -size*.27+i*28, 12, height+16, steel()); for(let k=0;k<4;k++)box(root,17,1,1,-size*.27+i*28,5+k*4,height+21,black()); }
     if (type === 'power') {
       for(const x of [-35,35]) { cyl(root,20,58,x,15,55,steel(),'z',16); cyl(root,22,6,x,15,86,black(),'z',16); for(let z=30;z<80;z+=12)cyl(root,21,2,x,15,z,roof,'z',16); }

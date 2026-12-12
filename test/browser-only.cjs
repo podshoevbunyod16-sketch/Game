@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+const html = readFileSync('index.html', 'utf8');
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+assert(!html.includes('js/native.js'), 'browser entry must not load a native bridge');
+assert(!existsSync('android'), 'Android project must not be part of the browser-only repository');
+assert(!existsSync('godot'), 'Godot project must not be part of the browser-only repository');
+assert(!existsSync('js/native.js'), 'native bridge file must not exist');
+assert(!pkg.scripts['build:android-assets'], 'Android build script must not exist');
+assert(pkg.scripts['build'], 'browser build script must exist');
+console.log('BROWSER-ONLY CHECKS PASSED');
