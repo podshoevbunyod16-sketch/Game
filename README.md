@@ -62,3 +62,8 @@ Armored vehicles now receive directional subsystem damage through the normal com
 ### Vehicle damage feedback
 
 The selected-vehicle inspector reports hull, tracks, and turret integrity independently, with live condition bars and normal/damaged/failed states. In 3D, track and turret scorch marks follow subsystem integrity rather than total hull HP. A disabled turret displays a blinking red failure beacon and a lowered gun; immobilized vehicles emit a localized track-failure smoke effect. The 2D fallback also marks damaged tracks and disabled turrets, so the feedback remains visible without WebGL.
+
+
+### WebGL runtime activation
+
+The browser entry now loads the locally bundled Three.js renderer before the game frame loop. The WebGL canvas is layered beneath the transparent input/2D overlay canvas; the existing 2D renderer remains the fallback when WebGL cannot initialize. Desktop starts with the high profile and touch devices select the balanced profile. This activates the existing 3D scene implementation; it does not by itself certify photorealistic asset quality or mobile performance on every device.

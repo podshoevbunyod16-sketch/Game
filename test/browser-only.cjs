@@ -10,6 +10,10 @@ assert(!existsSync('godot'), 'Godot project must not be part of the browser-only
 assert(!existsSync('js/native.js'), 'native bridge file must not exist');
 assert(!pkg.scripts['build:android-assets'], 'Android build script must not exist');
 assert(pkg.scripts['build'], 'browser build script must exist');
+assert(html.includes('<script src="js/renderer3d.bundle.js"></script>'), 'the live browser entry must load the bundled Three.js renderer');
+assert(existsSync('js/renderer3d.bundle.js'), 'the bundled WebGL renderer must ship with the browser game');
+assert(readFileSync('js/render.js', 'utf8').includes('window.RTS3D.render()'), 'the live frame loop must hand rendering to WebGL when available');
+assert(css.includes('#world3d') && css.includes('pointer-events:none'), 'the WebGL canvas must sit beneath the input canvas');
 assert(renderer.includes('function spawnBuildingWreck('), 'buildings need a visual collapse and debris system');
 assert(renderer.includes('function updateVisualPhysics('), 'wreck debris and particles need frame-based physics');
 assert(renderer.includes('emitVisualBurst(e.cx,e.cy'), 'damaged buildings need smoke/fire feedback');
