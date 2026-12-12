@@ -36,6 +36,7 @@ jobs:
         run: |
           npm test
           npm run test:assets
+          npm run test:browser-only
           npm run test:browser
       - name: Configure Pages
         uses: actions/configure-pages@v5
