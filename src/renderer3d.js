@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import rockBytes from '../assets/models/rock.glb';
 import barrelBytes from '../assets/models/barrel.glb';
 import tentBytes from '../assets/models/tent.glb';
+import mbtHullBytes from '../assets/models/mbt-hull.glb';
 import paletteURL from '../assets/models/colormap.png';
 
 const PI = Math.PI, TAU3 = Math.PI * 2;
@@ -316,9 +317,8 @@ function tank(type, side) {
   const root = new THREE.Group(), body = group(root, 'body'), a = armor(side);
   const light = type === 'light_tank', spec = TANK_VISUALS[type] || TANK_VISUALS.tank;
   const { length, width } = spec;
-  const hull = armorPrism(body,length,width-9,11,0,0,14,a); hull.rotation.y = -.025;
-  const glacis = bevel(body,19,width-8,4,length/2-6,0,19,a); glacis.rotation.y = .38;
-  bevel(body,16,width-10,4,-length/2+5,0,20,a);
+  if(imported.mbtHull){const hullModel=imported.mbtHull.clone(true);hullModel.scale.set(length,width/.58,29/.42);hullModel.name='imported-mbt-hull';body.add(hullModel);}
+  else {const hull=armorPrism(body,length,width-9,11,0,0,14,a);hull.rotation.y=-.025;const glacis=bevel(body,19,width-8,4,length/2-6,0,19,a);glacis.rotation.y=.38;bevel(body,16,width-10,4,-length/2+5,0,20,a);}
   const tracks = group(root, 'tracks');
   const chain = new THREE.InstancedMesh(geo('track-pad', () => new THREE.BoxGeometry(2.2,8,1.3)),steel(),104);
   chain.name='track-chain';chain.userData={length,width,pads:52};chain.castShadow=chain.receiveShadow=true;tracks.add(chain);
@@ -695,12 +695,14 @@ async function loadAssets() {
   const loader=new GLTFLoader(manager);
   try {
     const surfacesReady = loadSurfaceMaps();
-    const entries=await Promise.all([['rock',rockBytes],['barrel',barrelBytes],['tent',tentBytes]].map(async([key,bytes])=>{
+    const entries=await Promise.all([['rock',rockBytes],['barrel',barrelBytes],['tent',tentBytes],['mbtHull',mbtHullBytes]].map(async([key,bytes])=>{
       const gltf=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
       return [key,normalizeAsset(gltf.scene,key==='rock'?mat('rock-pbr','#9e937c',.05,.94):null)];
     }));
     for(const [key,model]of entries)imported[key]=model;
-    await surfacesReady;api.assetsReady=true;terrainSource=null;updateStatus();
+    await surfacesReady;
+    prototypes.clear();for(const item of records.values())scene.remove(item.root);records.clear();
+    api.assetsReady=true;terrainSource=null;updateStatus();
   } catch(error){api.assetError=String(error);updateStatus();console.warn('Optional scenery assets unavailable; original geometry remains.',error);}
 }
 function disposeScenery() {

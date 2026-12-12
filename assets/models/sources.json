@@ -26,5 +26,14 @@
     "license": "CC0-1.0",
     "source": "https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/survival/Textures/colormap.png",
     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+  },
+  {
+    "file": "mbt-hull.glb",
+    "author": "Game project — original generated asset",
+    "license": "Original project-generated asset",
+    "source": "tools/generate-mbt-hull.py",
+    "sha256": "bd6f57e4883e5d8464b96c28aea084a715e6a6c3abb8bcbd4dd681e5d2fd6444",
+    "bytes": 199276,
+    "geometry": "Original static armored hull with PBR material groups; turret, barrel and running gear remain independently animated in Three.js."
   }
 ]

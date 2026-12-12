@@ -13,6 +13,10 @@ assert(renderer.includes('function spawnBuildingWreck('), 'buildings need a visu
 assert(renderer.includes('function updateVisualPhysics('), 'wreck debris and particles need frame-based physics');
 assert(renderer.includes('emitVisualBurst(e.cx,e.cy'), 'damaged buildings need smoke/fire feedback');
 assert(renderer.includes('chain.userData={length,width,pads:52}'), 'tank tracks retain individual animated pads');
+assert(renderer.includes("import mbtHullBytes from '../assets/models/mbt-hull.glb'"), 'original MBT hull GLB must be bundled locally');
+assert(renderer.includes("['mbtHull',mbtHullBytes]"), 'GLTFLoader must parse the MBT hull asset');
+assert(renderer.includes("hullModel.name='imported-mbt-hull'"), 'tank builder must use imported hull geometry');
+assert(renderer.includes('prototypes.clear();for(const item of records.values())'), 'existing entities must refresh after async GLB loading');
 assert(renderer.includes('function addRunningGear('), 'tanks need detailed instanced running gear');
 assert(renderer.includes('function updateRunningGear('), 'road wheels and suspension must animate');
 assert(renderer.includes("wheelMesh.name='road-wheels'"), 'road wheel meshes must be clone-resolvable');
