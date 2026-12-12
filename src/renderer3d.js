@@ -319,6 +319,32 @@ function tank(type, side) {
   }
   const cupola = group(turret, 'cupola', -4, 6, 12);
   box(cupola, 8, 1.1, 1.5, 4, 0, 3, black()); box(cupola, 2, 3, 4, 0, 0, 1, steel());
+  // Additional field-service details: hatch handles, periscopes, exhaust guards and ID plates.
+  const hatch = mat('hatch-steel', '#68716b', .68, .52);
+  for (const hx of [-13, 11]) {
+    cyl(body, 6.5, 1.3, hx, 0, 22.8, hatch, 'z', 12);
+    for (const hy of [-2.8,2.8]) box(body, 3.5, .8, 1.2, hx, hy, 24, steel());
+    for (const hy of [-4,4]) box(body, 1.1, 1.1, 2.5, hx+3, hy, 25, black());
+  }
+  for (const py of [-5,5]) {
+    const optic = box(turret, 3.2, 2.4, 3.8, -spec.turretLength*.28, py, 10, hatch);
+    optic.rotation.y = py*.012;
+    box(turret, 2, 1.2, 1.4, -spec.turretLength*.28-1, py, 12, glass());
+  }
+  // Rear engine exhausts and protective louvres.
+  for (const ey of [-width*.29,width*.29]) {
+    cyl(body, 3.1, 8, -length/2+5, ey, 25, steel(), 'x', 10);
+    cyl(body, 2.1, 1.5, -length/2+1, ey, 25, black(), 'x', 10);
+    for(let k=0;k<4;k++) box(body, 10, 1, 1, -length/2+10, ey-3+k*2, 27, steel());
+  }
+  // Tow shackles and spare track links at the rear corners.
+  for(const ty of [-width*.4,width*.4]) {
+    const shackle = group(body,'tow-shackle',-length/2-4,ty,11);
+    cable(shackle, [[0,-3,0],[-3,-3,-3],[-3,3,-3],[0,3,0]], steel(), 1.1);
+    for(let k=0;k<3;k++) box(body,5,2,3,-length/2+8+k*4,ty,27,steel());
+  }
+  const idPlate = box(body,12,.7,5,length*.18,-width/2-4,20,trim(side));
+  idPlate.userData.detail='unit-identification-panel';
   batch(root);
   // Muzzle flash is an animated pivot rather than a merged rigid part.
   const flashPivot = group(gun, 'flash');

@@ -37,6 +37,10 @@ jobs:
           npm test
           npm run test:assets
           npm run test:browser-only
+          python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/sandstorm-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
           npm run test:browser
       - name: Configure Pages
         uses: actions/configure-pages@v5
