@@ -17,6 +17,10 @@ assert(renderer.includes("import mbtHullBytes from '../assets/models/mbt-hull.gl
 assert(renderer.includes("['mbtHull',mbtHullBytes]"), 'GLTFLoader must parse the MBT hull asset');
 assert(renderer.includes("hullModel.name='imported-mbt-hull'"), 'tank builder must use imported hull geometry');
 assert(renderer.includes('prototypes.clear();for(const item of records.values())'), 'existing entities must refresh after async GLB loading');
+assert(renderer.includes("group(turret, 'smoke-launchers'"), 'tanks need twin smoke-grenade launcher banks');
+assert(renderer.includes("group(cupola, 'commander-gun'"), 'tanks need a detailed commander weapon station');
+assert(renderer.includes("commanderGun:root.getObjectByName('commander-gun')"), 'commander weapon station must be clone-resolvable');
+assert(renderer.includes('if(item.commanderGun)item.commanderGun.rotation.z='), 'commander weapon station needs independent traverse animation');
 assert(renderer.includes('function addRunningGear('), 'tanks need detailed instanced running gear');
 assert(renderer.includes('function updateRunningGear('), 'road wheels and suspension must animate');
 assert(renderer.includes("wheelMesh.name='road-wheels'"), 'road wheel meshes must be clone-resolvable');

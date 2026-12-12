@@ -348,6 +348,18 @@ function tank(type, side) {
     box(turret, 10, 2, 5, -16, y * .75, 3, steel());
     for (let i = 0; i < 3; i++) cyl(turret, 1.2, 4, 4 + i * 3, y, 9, black(), 'x', 6);
   }
+  // Twin smoke-grenade banks: separate named pivots keep the launchers independently addressable.
+  const smokeBanks = group(turret, 'smoke-launchers', -13, 0, 9);
+  for (const sideY of [-1, 1]) {
+    const bank = group(smokeBanks, 'smoke-bank-' + sideY, 0, sideY * 15, 0);
+    bank.rotation.z = sideY * .18;
+    box(bank, 7, 2.4, 8, 0, 0, 0, steel());
+    for (let i = 0; i < 4; i++) {
+      const z = -2.7 + i * 1.8;
+      cyl(bank, 1.55, 6, 1, sideY * 1.2, z, black(), 'x', 10);
+      cyl(bank, 1.82, .8, 4.1, sideY * 1.2, z, steel(), 'x', 10);
+    }
+  }
   cyl(turret, 5, 1.4, -5, 4, 10, steel());
   cyl(turret, 4.2, 1.8, -5, 4, 11, a);
   box(turret, 4, 4, 3, 2, -5, 10, glass());
@@ -387,6 +399,13 @@ function tank(type, side) {
     cyl(barrel,1,15,12,4,0,steel(),'x');
   }
   const cupola = group(turret, 'cupola', -4, 6, 12);
+  const commanderGun = group(cupola, 'commander-gun', -1, 0, 5);
+  const mgShield = box(commanderGun, 8, 1.4, 6, 1, 0, 1, steel()); mgShield.rotation.y = -.12;
+  const mgBarrel = group(commanderGun, 'commander-gun-barrel', 4, 0, 2);
+  cyl(mgBarrel, 1.05, 15, 7.5, 0, 0, steel(), 'x', 10);
+  cyl(mgBarrel, 1.5, 2.2, 13.5, 0, 0, black(), 'x', 10);
+  box(commanderGun, 4, 3, 5, -2, 0, -1, mat('mg-ammo-box', '#4b5547', .28, .86));
+  for (const sideY of [-1, 1]) cyl(commanderGun, .7, 3.5, 1, sideY * 2.6, 3.2, steel(), 'x', 8);
   box(cupola, 8, 1.1, 1.5, 4, 0, 3, black()); box(cupola, 2, 3, 4, 0, 0, 1, steel());
   // Additional field-service details: hatch handles, periscopes, exhaust guards and ID plates.
   const hatch = mat('hatch-steel', '#68716b', .68, .52);
@@ -637,7 +656,7 @@ function createRecord(e) {
   const radius = e.kind === 'building' ? e.w*.57 : Math.max(13, e.r+6);
   ring.scale.setScalar(radius); ring.position.z = .7; root.add(ring);
   scene.add(root);
-  const record = { entity: e, root, ring, chain:root.getObjectByName('track-chain'), grousers:root.getObjectByName('track-grousers'), runningGear:getRunningGear(root), gun:root.getObjectByName('gun'), turret:root.getObjectByName('turret'), recoil:root.getObjectByName('recoil'), flash:root.getObjectByName('flash'), rotor:root.getObjectByName('rotor'), tailRotor:root.getObjectByName('tailRotor'), radar:root.getObjectByName('radar'), legA:root.getObjectByName('leg-1'),legB:root.getObjectByName('leg1'),kneeA:root.getObjectByName('knee-1'),kneeB:root.getObjectByName('knee1'),armA:root.getObjectByName('arm-1'),armB:root.getObjectByName('arm1'),body:root.getObjectByName('body') };
+  const record = { entity: e, root, ring, chain:root.getObjectByName('track-chain'), grousers:root.getObjectByName('track-grousers'), runningGear:getRunningGear(root), gun:root.getObjectByName('gun'), turret:root.getObjectByName('turret'), recoil:root.getObjectByName('recoil'), flash:root.getObjectByName('flash'), rotor:root.getObjectByName('rotor'), tailRotor:root.getObjectByName('tailRotor'), radar:root.getObjectByName('radar'), commanderGun:root.getObjectByName('commander-gun'), legA:root.getObjectByName('leg-1'),legB:root.getObjectByName('leg1'),kneeA:root.getObjectByName('knee-1'),kneeB:root.getObjectByName('knee1'),armA:root.getObjectByName('arm-1'),armB:root.getObjectByName('arm1'),body:root.getObjectByName('body') };
   records.set(e.id,record);return record;
 }
 function init() {
@@ -774,6 +793,7 @@ function updateEntities() {
     if(item.gun && target && !target.dead && e.def.tankClass){const targetZ=target.def.flying?(target.def.alt||0):12;item.gun.rotation.y=-clamp(Math.atan2(targetZ-29,Math.max(10,rangeTo(e,target))),-.1,.55);}
     if(item.flash)item.flash.visible=!!(e.muzzle>0) && !(e.def.weapon||e.def).shock;
     if(item.radar)item.radar.rotation.z=G.time*.6;
+    if(item.commanderGun)item.commanderGun.rotation.z=Math.sin(G.time*.42+(e.id||0))*.035;
     if(item.rotor)item.rotor.rotation.z=G.time*34;
     if(item.tailRotor)item.tailRotor.rotation.y=G.time*43;
     if(item.legA){
