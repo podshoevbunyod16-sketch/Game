@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { existsSync, readFileSync } = require('node:fs');
 const html = readFileSync('index.html', 'utf8');
+const css = readFileSync('style.css', 'utf8');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const renderer = readFileSync('src/renderer3d.js', 'utf8');
 const filesafe = (source, id) => source.includes('id="' + id + '"');
