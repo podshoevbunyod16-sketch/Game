@@ -3,7 +3,7 @@ const { existsSync, readFileSync } = require('node:fs');
 const html = readFileSync('index.html', 'utf8');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const renderer = readFileSync('src/renderer3d.js', 'utf8');
-const filesafe = (source, id) => source.includes(`id=\\"${id}\\"`);
+const filesafe = (source, id) => source.includes('id="' + id + '"');
 assert(!html.includes('js/native.js'), 'browser entry must not load a native bridge');
 assert(!existsSync('android'), 'Android project must not be part of the browser-only repository');
 assert(!existsSync('godot'), 'Godot project must not be part of the browser-only repository');
