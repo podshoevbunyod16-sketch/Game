@@ -125,8 +125,29 @@
       <p class="menu-tip">Каждый генерал открывает свои юниты, строения, башни, технику, авиацию и уникальное исследование. Формат боя задаёт стартовые силы и волны подкреплений. Карты отличаются биомом, укрытиями и ресурсами. Победа — уничтожение всех зданий врага. F1 — справка.</p>
 
       <div class="graphics-config compact">
-        <div class="cfg-note"><span class="cfg-k">05 / РЕЖИМ</span><span class="cfg-v">2D FAST · БЕЗ 3D</span></div>
-        <small id="graphicsStatus">Оптимизировано для телефона: быстрый 2D-рендер, меньше лагов.</small>
+        <div class="cfg-note"><span class="cfg-k">05 / ГРАФИКА</span><span class="cfg-v">WEBGL · 3D</span></div>
+        <label class="graphics-choice">Режим изображения
+          <select id="graphicsMode" aria-label="Режим графики">
+            <option value="balanced" selected>3D · Сбалансированный</option>
+            <option value="high">3D · Высокое качество</option>
+            <option value="classic">2D · Совместимость</option>
+          </select>
+        </label>
+        <small id="graphicsStatus">Загрузка локального 3D-рендерера…</small>
+        <div class="graphics-actions">
+          <button id="showroomBtn" type="button">ПОЛИГОН 3D · ОСМОТР ТЕХНИКИ</button>
+        </div>
+        <label class="graphics-choice">Освещение
+          <select id="lightingMode" aria-label="Освещение сцены">
+            <option value="day" selected>День</option>
+            <option value="sunset">Закат</option>
+            <option value="night">Ночь</option>
+            <option value="overcast">Пасмурно</option>
+          </select>
+        </label>
+        <label class="graphics-choice">Угол камеры <output id="cameraAngleValue">58°</output>
+          <input id="cameraAngle" type="range" min="35" max="78" value="58">
+        </label>
       </div>
       <div class="diff">
         <span>СЛОЖНОСТЬ</span>

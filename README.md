@@ -67,3 +67,8 @@ The selected-vehicle inspector reports hull, tracks, and turret integrity indepe
 ### WebGL runtime activation
 
 The browser entry now loads the locally bundled Three.js renderer before the game frame loop. The WebGL canvas is layered beneath the transparent input/2D overlay canvas; the existing 2D renderer remains the fallback when WebGL cannot initialize. Desktop starts with the high profile and touch devices select the balanced profile. This activates the existing 3D scene implementation; it does not by itself certify photorealistic asset quality or mobile performance on every device.
+
+
+### Trying the 3D renderer
+
+The preparation screen exposes the WebGL quality selector, lighting presets, camera-angle slider and a 3D vehicle showroom. Touch devices default to the balanced profile; desktop defaults to high quality. Choose the showroom to enter a sandbox with the available vehicles and structures. If WebGL is unavailable, switch to the classic 2D mode.

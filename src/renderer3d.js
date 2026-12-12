@@ -998,7 +998,7 @@ function render(){
 
 function createShowroom(){
   if(!G.ready)return;
-  api.setMode('high');const setting=document.getElementById('graphicsMode');if(setting)setting.value='high';
+  const mobile=window.matchMedia?.('(pointer: coarse)').matches;api.setMode(mobile?'balanced':'high');const setting=document.getElementById('graphicsMode');if(setting)setting.value=mobile?'balanced':'high';
   startGame('easy');G.sandbox=true;G.ai=null;G.credits.player=75000;
   for(const b of buildingsOf('enemy'))markWorldRect(b.x+5,b.y+5,b.w-10,b.h-10,0);
   G.entities=G.entities.filter(e=>e.side!=='enemy');
