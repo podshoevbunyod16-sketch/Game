@@ -3,6 +3,7 @@ const { existsSync, readFileSync } = require('node:fs');
 const html = readFileSync('index.html', 'utf8');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const renderer = readFileSync('src/renderer3d.js', 'utf8');
+const filesafe = (source, id) => source.includes(`id=\\"${id}\\"`);
 assert(!html.includes('js/native.js'), 'browser entry must not load a native bridge');
 assert(!existsSync('android'), 'Android project must not be part of the browser-only repository');
 assert(!existsSync('godot'), 'Godot project must not be part of the browser-only repository');
@@ -23,8 +24,8 @@ assert(renderer.includes("group(root,'damage-hull')"), 'tanks need hull damage v
 assert(renderer.includes("group(turret,'damage-turret')"), 'tanks need turret damage visuals');
 assert(renderer.includes("group(root,'damage-tracks')"), 'tanks need track damage visuals');
 assert(renderer.includes('if(item.damageHull)item.damageHull.visible=hp<.68;'), 'hull damage must follow actual hit points');
-assert(renderer.includes('if(item.damageTurret)item.damageTurret.visible=hp<.46;'), 'turret damage must follow actual hit points');
-assert(renderer.includes('if(item.damageTracks)item.damageTracks.visible=hp<.3;'), 'track damage must follow actual hit points');
+assert(renderer.includes('if(item.damageTurret)item.damageTurret.visible=turretRatio<.82;'), 'turret damage must follow turret subsystem integrity');
+assert(renderer.includes('if(item.damageTracks)item.damageTracks.visible=trackRatio<.82;'), 'track damage must follow track subsystem integrity');
 assert(renderer.includes('item.lastTankSmoke'), 'critically damaged tanks need persistent smoke effects');
 assert(renderer.includes("commanderGun:root.getObjectByName('commander-gun')"), 'commander weapon station must be clone-resolvable');
 assert(renderer.includes('if(item.commanderGun)item.commanderGun.rotation.z='), 'commander weapon station needs independent traverse animation');
@@ -33,4 +34,9 @@ assert(renderer.includes('function updateRunningGear('), 'road wheels and suspen
 assert(renderer.includes("wheelMesh.name='road-wheels'"), 'road wheel meshes must be clone-resolvable');
 assert(renderer.includes("grousers.name='track-grousers'"), 'track pads need raised tread details');
 assert(!renderer.includes('userData.runningGear'), 'mesh references must not be stored in clone-serialized userData');
+assert(filesafe(html, 'selSystems'), 'selection inspector must expose vehicle subsystem status');
+assert(renderer.includes("group(turret, 'turret-failure-indicator'"), 'disabled turret needs a visible 3D failure beacon');
+assert(renderer.includes('e.tracksDisabled&&hp>0'), 'immobilized tanks need a local failure effect');
+assert(readFileSync('js/render.js', 'utf8').includes("ctx.fillText('ГУСЕНИЦЫ'"), '2D mode must show failed tracks');
+assert(readFileSync('js/main.js', 'utf8').includes("label: 'ГУСЕНИЦЫ'"), 'selection inspector must report track subsystem');
 console.log('BROWSER-ONLY CHECKS PASSED');

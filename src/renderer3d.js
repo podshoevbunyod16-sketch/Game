@@ -398,6 +398,10 @@ function tank(type, side) {
     for (const y of [-9,9]) { cyl(body,5,18,-length/2+2,y,27,armor(side),'x'); cyl(body,5.3,1,-length/2+9,y,27,steel(),'x'); }
     cyl(barrel,1,15,12,4,0,steel(),'x');
   }
+  const turretFailure = group(turret, 'turret-failure-indicator', -spec.turretLength*.18, -spec.turretWidth*.5-1.8, 11);
+  sphere(turretFailure, 1.9, 0, 0, 0, mat('turret-failure-red', '#ff5549', .12, .22, { emissive:'#ff2018', emissiveIntensity:2.2 }), .85, .85, .85);
+  cyl(turretFailure, 2.6, 1.1, 0, 0, -1.3, black(), 'z', 10);
+  turretFailure.visible = false;
   const cupola = group(turret, 'cupola', -4, 6, 12);
   const commanderGun = group(cupola, 'commander-gun', -1, 0, 5);
   const mgShield = box(commanderGun, 8, 1.4, 6, 1, 0, 1, steel()); mgShield.rotation.y = -.12;
@@ -680,7 +684,7 @@ function createRecord(e) {
   const radius = e.kind === 'building' ? e.w*.57 : Math.max(13, e.r+6);
   ring.scale.setScalar(radius); ring.position.z = .7; root.add(ring);
   scene.add(root);
-  const record = { entity: e, root, ring, chain:root.getObjectByName('track-chain'), grousers:root.getObjectByName('track-grousers'), runningGear:getRunningGear(root), gun:root.getObjectByName('gun'), turret:root.getObjectByName('turret'), recoil:root.getObjectByName('recoil'), flash:root.getObjectByName('flash'), rotor:root.getObjectByName('rotor'), tailRotor:root.getObjectByName('tailRotor'), radar:root.getObjectByName('radar'), commanderGun:root.getObjectByName('commander-gun'), damageHull:root.getObjectByName('damage-hull'), damageTurret:root.getObjectByName('damage-turret'), damageTracks:root.getObjectByName('damage-tracks'), legA:root.getObjectByName('leg-1'),legB:root.getObjectByName('leg1'),kneeA:root.getObjectByName('knee-1'),kneeB:root.getObjectByName('knee1'),armA:root.getObjectByName('arm-1'),armB:root.getObjectByName('arm1'),body:root.getObjectByName('body') };
+  const record = { entity: e, root, ring, chain:root.getObjectByName('track-chain'), grousers:root.getObjectByName('track-grousers'), runningGear:getRunningGear(root), gun:root.getObjectByName('gun'), turret:root.getObjectByName('turret'), recoil:root.getObjectByName('recoil'), flash:root.getObjectByName('flash'), rotor:root.getObjectByName('rotor'), tailRotor:root.getObjectByName('tailRotor'), radar:root.getObjectByName('radar'), commanderGun:root.getObjectByName('commander-gun'), turretFailure:root.getObjectByName('turret-failure-indicator'), damageHull:root.getObjectByName('damage-hull'), damageTurret:root.getObjectByName('damage-turret'), damageTracks:root.getObjectByName('damage-tracks'), legA:root.getObjectByName('leg-1'),legB:root.getObjectByName('leg1'),kneeA:root.getObjectByName('knee-1'),kneeB:root.getObjectByName('knee1'),armA:root.getObjectByName('arm-1'),armB:root.getObjectByName('arm1'),body:root.getObjectByName('body') };
   records.set(e.id,record);return record;
 }
 function init() {
@@ -814,7 +818,7 @@ function updateEntities() {
     if(item.runningGear)updateRunningGear(item.runningGear,e);
     if(b){const hp=e.hp/Math.max(1,e.maxHp);if(hp<.42&&hp>0&&G.time-(item.lastDamageFx||0)>1.35){emitVisualBurst(e.cx,e.cy,24,.62,true);item.lastDamageFx=G.time;}if(hp<.22&&hp>0&&G.time-(item.lastFireFx||0)>2.1){emitVisualBurst(e.cx,e.cy,18,.38,false);item.lastFireFx=G.time;}}
     const target=byId(e.targetId||e.aimId);
-    if(item.gun && target && !target.dead && e.def.tankClass){const targetZ=target.def.flying?(target.def.alt||0):12;item.gun.rotation.y=-clamp(Math.atan2(targetZ-29,Math.max(10,rangeTo(e,target))),-.1,.55);}
+    if(item.gun && target && !target.dead && e.def.tankClass && !e.turretDisabled){const targetZ=target.def.flying?(target.def.alt||0):12;item.gun.rotation.y=-clamp(Math.atan2(targetZ-29,Math.max(10,rangeTo(e,target))),-.1,.55);}
     if(item.flash)item.flash.visible=!!(e.muzzle>0) && !(e.def.weapon||e.def).shock;
     if(item.radar)item.radar.rotation.z=G.time*.6;
     if(item.commanderGun)item.commanderGun.rotation.z=Math.sin(G.time*.42+(e.id||0))*.035;
@@ -822,10 +826,16 @@ function updateEntities() {
     if(e.def.tankClass){
       const hp=clamp(e.hp/Math.max(1,e.maxHp),0,1);
       if(item.damageHull)item.damageHull.visible=hp<.68;
-      if(item.damageTurret)item.damageTurret.visible=hp<.46;
-      if(item.damageTracks)item.damageTracks.visible=hp<.3;
+      const zones=e.damageZones||{};
+      const trackRatio=zones.tracks==null?hp:clamp(zones.tracks/Math.max(1,e.maxHp*.28),0,1);
+      const turretRatio=zones.turret==null?hp:clamp(zones.turret/Math.max(1,e.maxHp*.3),0,1);
+      if(item.damageTurret)item.damageTurret.visible=turretRatio<.82;
+      if(item.damageTracks)item.damageTracks.visible=trackRatio<.82;
       if(hp<.22&&hp>0&&G.time-(item.lastTankSmoke||0)>.72){emitVisualBurst(e.x,e.y,7,.28,true);item.lastTankSmoke=G.time;}
       if(hp<.12&&hp>0&&G.time-(item.lastTankFire||0)>1.8){emitVisualBurst(e.x,e.y,5,.2,false);item.lastTankFire=G.time;}
+      if(e.tracksDisabled&&hp>0&&G.time-(item.lastTrackFx||0)>1.15){emitVisualBurst(e.x,e.y+18,5,.16,true);item.lastTrackFx=G.time;}
+      if(item.turretFailure){item.turretFailure.visible=!!e.turretDisabled;const lamp=item.turretFailure.children[0];if(lamp&&lamp.material)lamp.material.emissiveIntensity=1.1+Math.sin(G.time*8)*1.2;}
+      if(item.gun&&e.turretDisabled)item.gun.rotation.y=-.22;
     }
     if(item.rotor)item.rotor.rotation.z=G.time*34;
     if(item.tailRotor)item.tailRotor.rotation.y=G.time*43;

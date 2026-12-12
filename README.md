@@ -57,3 +57,8 @@ GitHub Actions автоматически собирает WebGL bundle, зап�
 ### Vehicle subsystem damage
 
 Armored vehicles now receive directional subsystem damage through the normal combat damage pipeline. Hits arriving from the side wear down the track subsystem; frontal/rear hits wear down a turreted vehicle's turret system. Damaged tracks reduce movement speed, and a destroyed track subsystem immobilizes the vehicle. Turret damage increases reload time and degrades aim; a destroyed turret subsystem stops turret weapons from firing or traversing. Repair bays restore hull and subsystem integrity, including recovery from immobilization or a disabled turret. These effects are gameplay state, not renderer-only damage decals.
+
+
+### Vehicle damage feedback
+
+The selected-vehicle inspector reports hull, tracks, and turret integrity independently, with live condition bars and normal/damaged/failed states. In 3D, track and turret scorch marks follow subsystem integrity rather than total hull HP. A disabled turret displays a blinking red failure beacon and a lowered gun; immobilized vehicles emit a localized track-failure smoke effect. The 2D fallback also marks damaged tracks and disabled turrets, so the feedback remains visible without WebGL.

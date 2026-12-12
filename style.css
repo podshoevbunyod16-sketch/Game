@@ -769,3 +769,7 @@ h1 span{display:inline-block;margin-left:10px;color:#7ee6ef;background:none;-web
 @media (prefers-reduced-motion:reduce){
   .bbtn,.tab,.general-card,.bigbtn span,.showroom-btn{transition:none!important}
 }
+
+/* Vehicle subsystem telemetry in the selection inspector. */
+.sel-systems{display:grid;gap:4px;margin-top:7px;padding-top:6px;border-top:1px solid #284657}.sel-systems[hidden]{display:none}.sys-row{display:grid;grid-template-columns:68px minmax(30px,1fr) 68px;align-items:center;gap:6px;font:600 8px/1.2 var(--mono);color:#9bb9c9}.sys-label{letter-spacing:.04em}.sys-meter{height:4px;background:#263d4a;border-radius:5px;overflow:hidden}.sys-meter i{display:block;height:100%;background:#7edbb7;border-radius:5px;transition:width .18s}.sys-row b{text-align:right;color:#8bd6b4;font-size:7px;letter-spacing:.04em}.sys-row.damaged .sys-meter i{background:#e7b66d}.sys-row.damaged b{color:#efc17e}.sys-row.failed .sys-meter i{background:#e56d69}.sys-row.failed b{color:#ff8580}
+.sel:has(.sel-systems:not([hidden])){align-items:flex-start}

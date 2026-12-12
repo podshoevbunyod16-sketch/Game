@@ -1212,6 +1212,32 @@ function drawUnit(u) {
     else if (visual === 'heli' || visual === 'emp_drone' || visual === 'stratos_gunship') drawHeli(u);
     else if (visual === 'plane' || visual === 'vector_jet' || visual === 'stratos_bomber') drawPlane(u);
   }
+  if (u.def.tankClass && u.damageZones) {
+    const trackRatio = clamp(u.damageZones.tracks / Math.max(1, u.maxHp * .28), 0, 1);
+    const turretRatio = clamp(u.damageZones.turret / Math.max(1, u.maxHp * .3), 0, 1);
+    if (trackRatio < .82 || u.tracksDisabled) {
+      ctx.save(); ctx.translate(u.x, u.y); ctx.rotate(u.facing);
+      ctx.strokeStyle = u.tracksDisabled ? '#e56d69' : '#d6a36b'; ctx.lineWidth = 2.2;
+      for (const side of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(-17, side * (u.r * .55));
+        ctx.lineTo(-8, side * (u.r * .55) - 2); ctx.lineTo(1, side * (u.r * .55) + 2);
+        ctx.lineTo(11, side * (u.r * .55) - 1); ctx.stroke();
+      }
+      if (u.tracksDisabled) {
+        ctx.fillStyle = '#ff8a78'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('ГУСЕНИЦЫ', 0, u.r + 13);
+      }
+      ctx.restore();
+    }
+    if (u.turretDisabled || turretRatio < .82) {
+      ctx.save(); ctx.translate(u.x, u.y); ctx.rotate(u.turret || u.facing);
+      ctx.fillStyle = u.turretDisabled ? '#ff5549' : '#e7b66d';
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = u.turretDisabled ? 10 : 4;
+      ctx.beginPath(); ctx.arc(-7, -8, u.turretDisabled ? 3.1 : 2.2, 0, TAU); ctx.fill();
+      if (u.turretDisabled) { ctx.strokeStyle = '#ff9a83'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-11,-12); ctx.lineTo(-3,-4); ctx.moveTo(-3,-12); ctx.lineTo(-11,-4); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
   if (u.stunned > 0) {
     ctx.save(); ctx.strokeStyle = '#93ebff'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.ellipse(u.x, vy, u.r + 8, u.r + 5, G.time * 3, 0, TAU); ctx.stroke(); ctx.setLineDash([]);

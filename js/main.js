@@ -641,7 +641,7 @@ function refreshActions(ents) {
 
 function updateSelPanel() {
   const ents = G.selection.map(byId).filter(e => e && !e.dead);
-  const nameEl = $('selName'), subEl = $('selSub'), iconEl = $('selIcon'), hp = $('selHp');
+  const nameEl = $('selName'), subEl = $('selSub'), iconEl = $('selIcon'), hp = $('selHp'), systems = $('selSystems');
   if (!ents.length) {
     if (ui.selSig !== 'empty') {
       ui.selSig = 'empty';
@@ -655,6 +655,7 @@ function updateSelPanel() {
     }
     hp.style.width = '0%';
     hp.className = '';
+    if (systems) { systems.innerHTML = ''; systems.hidden = true; }
     return;
   }
   iconEl.style.opacity = '1';
@@ -701,6 +702,24 @@ function updateSelPanel() {
   const avg = ents.reduce((s, e) => s + e.hp / e.maxHp, 0) / ents.length;
   hp.style.width = Math.max(0, avg * 100).toFixed(1) + '%';
   hp.className = avg < 0.28 ? 'low' : avg < 0.6 ? 'mid' : '';
+  if (systems) {
+    const vehicle = ents.length === 1 && first.kind === 'unit' && first.def.tankClass && first.damageZones;
+    if (!vehicle) { systems.innerHTML = ''; systems.hidden = true; }
+    else {
+      const rows = [
+        { key: 'hull', label: 'КОРПУС', value: Math.max(0, first.hp / first.maxHp), disabled: first.hp <= 0 },
+        { key: 'tracks', label: 'ГУСЕНИЦЫ', value: first.damageZones.tracks / Math.max(1, first.maxHp * .28), disabled: !!first.tracksDisabled },
+        ...(first.def.turret ? [{ key: 'turret', label: 'БАШНЯ', value: first.damageZones.turret / Math.max(1, first.maxHp * .3), disabled: !!first.turretDisabled }] : [])
+      ];
+      systems.hidden = false;
+      systems.innerHTML = rows.map(row => {
+        const ratio = clamp(row.value, 0, 1), failed = row.disabled || ratio <= 0;
+        const damaged = ratio < .72;
+        const status = failed ? 'ОТКАЗ' : damaged ? 'ПОВРЕЖДЕНА' : 'НОРМА';
+        return `<div class="sys-row ${failed ? 'failed' : damaged ? 'damaged' : ''}" data-system="${row.key}"><span class="sys-label">${row.label}</span><span class="sys-meter"><i style="width:${(ratio * 100).toFixed(1)}%"></i></span><b>${status}</b></div>`;
+      }).join('');
+    }
+  }
 }
 
 function updateHUD(force) {
