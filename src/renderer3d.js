@@ -435,6 +435,30 @@ function tank(type, side) {
   idPlate.userData.detail='unit-identification-panel';
   batch(root);
   addRunningGear(root,length,width);
+  // Layered, non-destructive damage decals: separate zones can be revealed as HP falls.
+  const damageMat = (name, color, opacity) => new THREE.MeshStandardMaterial({name,color,roughness:.98,metalness:.02,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+  const soot = damageMat('battle-damage-soot','#171b19',.82);
+  const scorchedMetal = damageMat('battle-damage-metal','#343a36',.9);
+  const damageHull = group(root,'damage-hull');
+  for (const [x,y,z,sx,sy,sz] of [[length*.22,-width*.5-0.8,22,7,1.1,3.2],[-length*.28,width*.5+0.8,19,5,1.1,2.5],[length*.02,width*.5+0.9,26,4,1.1,2.1],[-length*.39,-width*.5-0.8,15,5,1.1,2.4]]) {
+    const mark = new THREE.Mesh(new THREE.SphereGeometry(1,10,7),soot);
+    mark.position.set(x,y,z);mark.scale.set(sx,sy,sz);damageHull.add(mark);
+  }
+  damageHull.visible=false;
+  const damageTurret = group(turret,'damage-turret');
+  for (const [x,y,z,sx,sy,sz] of [[-spec.turretLength*.2,-spec.turretWidth*.5-0.9,5,4,1.1,2.2],[spec.turretLength*.24,spec.turretWidth*.5+0.8,7,5,1.1,2.6]]) {
+    const mark = new THREE.Mesh(new THREE.SphereGeometry(1,10,7),scorchedMetal);
+    mark.position.set(x,y,z);mark.scale.set(sx,sy,sz);damageTurret.add(mark);
+  }
+  damageTurret.visible=false;
+  const damageTracks = group(root,'damage-tracks');
+  for (const sideY of [-1,1]) {
+    const mark = new THREE.Mesh(new THREE.TorusGeometry(5.2,1.15,5,12),scorchedMetal);
+    mark.rotation.x=Math.PI/2;mark.position.set(-length*.18,sideY*(width*.5+1.5),7.5);damageTracks.add(mark);
+    const gouge = new THREE.Mesh(new THREE.BoxGeometry(13,2.2,2.4),soot);
+    gouge.position.set(length*.18,sideY*(width*.5+1.2),7.5);damageTracks.add(gouge);
+  }
+  damageTracks.visible=false;
   // Muzzle flash is an animated pivot rather than a merged rigid part.
   const flashPivot = group(gun, 'flash');
   const f = mesh(flashPivot, geo('muzzle3', () => new THREE.SphereGeometry(1, 7, 5)), mat('muzzle3', '#fff3ba', 0, 1, { emissive: '#ffab35', emissiveIntensity: 3 }), n + 5, 0, 0);
@@ -656,7 +680,7 @@ function createRecord(e) {
   const radius = e.kind === 'building' ? e.w*.57 : Math.max(13, e.r+6);
   ring.scale.setScalar(radius); ring.position.z = .7; root.add(ring);
   scene.add(root);
-  const record = { entity: e, root, ring, chain:root.getObjectByName('track-chain'), grousers:root.getObjectByName('track-grousers'), runningGear:getRunningGear(root), gun:root.getObjectByName('gun'), turret:root.getObjectByName('turret'), recoil:root.getObjectByName('recoil'), flash:root.getObjectByName('flash'), rotor:root.getObjectByName('rotor'), tailRotor:root.getObjectByName('tailRotor'), radar:root.getObjectByName('radar'), commanderGun:root.getObjectByName('commander-gun'), legA:root.getObjectByName('leg-1'),legB:root.getObjectByName('leg1'),kneeA:root.getObjectByName('knee-1'),kneeB:root.getObjectByName('knee1'),armA:root.getObjectByName('arm-1'),armB:root.getObjectByName('arm1'),body:root.getObjectByName('body') };
+  const record = { entity: e, root, ring, chain:root.getObjectByName('track-chain'), grousers:root.getObjectByName('track-grousers'), runningGear:getRunningGear(root), gun:root.getObjectByName('gun'), turret:root.getObjectByName('turret'), recoil:root.getObjectByName('recoil'), flash:root.getObjectByName('flash'), rotor:root.getObjectByName('rotor'), tailRotor:root.getObjectByName('tailRotor'), radar:root.getObjectByName('radar'), commanderGun:root.getObjectByName('commander-gun'), damageHull:root.getObjectByName('damage-hull'), damageTurret:root.getObjectByName('damage-turret'), damageTracks:root.getObjectByName('damage-tracks'), legA:root.getObjectByName('leg-1'),legB:root.getObjectByName('leg1'),kneeA:root.getObjectByName('knee-1'),kneeB:root.getObjectByName('knee1'),armA:root.getObjectByName('arm-1'),armB:root.getObjectByName('arm1'),body:root.getObjectByName('body') };
   records.set(e.id,record);return record;
 }
 function init() {
@@ -794,6 +818,15 @@ function updateEntities() {
     if(item.flash)item.flash.visible=!!(e.muzzle>0) && !(e.def.weapon||e.def).shock;
     if(item.radar)item.radar.rotation.z=G.time*.6;
     if(item.commanderGun)item.commanderGun.rotation.z=Math.sin(G.time*.42+(e.id||0))*.035;
+    // Damage zones are driven by the simulation's real HP, not a cosmetic timer.
+    if(e.def.tankClass){
+      const hp=clamp(e.hp/Math.max(1,e.maxHp),0,1);
+      if(item.damageHull)item.damageHull.visible=hp<.68;
+      if(item.damageTurret)item.damageTurret.visible=hp<.46;
+      if(item.damageTracks)item.damageTracks.visible=hp<.3;
+      if(hp<.22&&hp>0&&G.time-(item.lastTankSmoke||0)>.72){emitVisualBurst(e.x,e.y,7,.28,true);item.lastTankSmoke=G.time;}
+      if(hp<.12&&hp>0&&G.time-(item.lastTankFire||0)>1.8){emitVisualBurst(e.x,e.y,5,.2,false);item.lastTankFire=G.time;}
+    }
     if(item.rotor)item.rotor.rotation.z=G.time*34;
     if(item.tailRotor)item.tailRotor.rotation.y=G.time*43;
     if(item.legA){

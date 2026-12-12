@@ -19,6 +19,13 @@ assert(renderer.includes("hullModel.name='imported-mbt-hull'"), 'tank builder mu
 assert(renderer.includes('prototypes.clear();for(const item of records.values())'), 'existing entities must refresh after async GLB loading');
 assert(renderer.includes("group(turret, 'smoke-launchers'"), 'tanks need twin smoke-grenade launcher banks');
 assert(renderer.includes("group(cupola, 'commander-gun'"), 'tanks need a detailed commander weapon station');
+assert(renderer.includes("group(root,'damage-hull')"), 'tanks need hull damage visuals');
+assert(renderer.includes("group(turret,'damage-turret')"), 'tanks need turret damage visuals');
+assert(renderer.includes("group(root,'damage-tracks')"), 'tanks need track damage visuals');
+assert(renderer.includes('if(item.damageHull)item.damageHull.visible=hp<.68;'), 'hull damage must follow actual hit points');
+assert(renderer.includes('if(item.damageTurret)item.damageTurret.visible=hp<.46;'), 'turret damage must follow actual hit points');
+assert(renderer.includes('if(item.damageTracks)item.damageTracks.visible=hp<.3;'), 'track damage must follow actual hit points');
+assert(renderer.includes('item.lastTankSmoke'), 'critically damaged tanks need persistent smoke effects');
 assert(renderer.includes("commanderGun:root.getObjectByName('commander-gun')"), 'commander weapon station must be clone-resolvable');
 assert(renderer.includes('if(item.commanderGun)item.commanderGun.rotation.z='), 'commander weapon station needs independent traverse animation');
 assert(renderer.includes('function addRunningGear('), 'tanks need detailed instanced running gear');
