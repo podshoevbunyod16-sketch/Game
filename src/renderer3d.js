@@ -232,7 +232,7 @@ function cable(parent, points, material, radius = .8) {
   return mesh(parent, new THREE.TubeGeometry(curve, 12, radius, 5, false), material);
 }
 const chainDummy = new THREE.Object3D();
-function updateChain(chain,phase){
+function updateChain(chain,phase,grousers){
   const {length,width,pads}=chain.userData,r=6.6,straight=length-10,perimeter=straight*2+TAU3*r;
   for(let side=0;side<2;side++)for(let i=0;i<pads;i++){
     let d=(i/pads*perimeter+phase)%perimeter;if(d<0)d+=perimeter;
@@ -244,6 +244,7 @@ function updateChain(chain,phase){
     chainDummy.position.set(x,(side?1:-1)*width/2,z);chainDummy.rotation.set(0,angle,0);chainDummy.scale.setScalar(1);chainDummy.updateMatrix();chain.setMatrixAt(side*pads+i,chainDummy.matrix);
   }
   chain.instanceMatrix.needsUpdate=true;
+  if(grousers){for(let i=0;i<chain.count;i++){chain.getMatrixAt(i,chainDummy.matrix);chainDummy.matrix.decompose(chainDummy.position,chainDummy.quaternion,chainDummy.scale);chainDummy.position.z+=.92;chainDummy.updateMatrix();grousers.setMatrixAt(i,chainDummy.matrix);}grousers.instanceMatrix.needsUpdate=true;}
 }
 
 function emitVisualBurst(x,y,z,scale=1,smokeOnly=false){
@@ -280,6 +281,37 @@ function updateVisualPhysics(){
   }
   metrics.activeWrecks=wrecks.length;metrics.activeVisualParticles=visualParticles.length;
 }
+function addRunningGear(root,length,width){
+  const assembly=new THREE.Group();assembly.name='running-gear';root.add(assembly);
+  const wheels=[],sideYs=[-width/2,width/2];
+  for(const sideY of sideYs)for(let i=0;i<7;i++)wheels.push({x:-length/2+4+i*(length-8)/6,y:sideY,z:7.5,side:Math.sign(sideY)||1,phase:i*.12});
+  const wheelGeo=new THREE.CylinderGeometry(4.65,4.65,5.8,20),hubGeo=new THREE.CylinderGeometry(2.45,2.45,.9,16),boltGeo=new THREE.SphereGeometry(.48,6,5),armGeo=new THREE.BoxGeometry(8,1.3,1.4);
+  const wheelMesh=new THREE.InstancedMesh(wheelGeo,rubber(),wheels.length),hubMesh=new THREE.InstancedMesh(hubGeo,steel(),wheels.length*2),boltMesh=new THREE.InstancedMesh(boltGeo,mat('wheel-bolts','#a4a69b',.78,.42),wheels.length*6),armMesh=new THREE.InstancedMesh(armGeo,mat('suspension-steel','#505853',.72,.56),wheels.length);
+  wheelMesh.castShadow=wheelMesh.receiveShadow=true;hubMesh.castShadow=true;boltMesh.castShadow=true;armMesh.castShadow=true;
+  wheelMesh.name='road-wheels';hubMesh.name='wheel-hubs';boltMesh.name='wheel-bolts';armMesh.name='suspension-arms';assembly.add(wheelMesh,hubMesh,boltMesh,armMesh);
+  const idlerGeo=new THREE.CylinderGeometry(6.1,6.1,7,24),idlerHubGeo=new THREE.CylinderGeometry(3.1,3.1,1,16),toothGeo=new THREE.BoxGeometry(2.6,7.5,1.3);
+  const idlerMesh=new THREE.InstancedMesh(idlerGeo,steel(),4),idlerHub=new THREE.InstancedMesh(idlerHubGeo,mat('drive-hub','#68716a',.82,.4),4),toothMesh=new THREE.InstancedMesh(toothGeo,mat('sprocket-teeth','#555e59',.8,.48),48);
+  idlerMesh.castShadow=idlerMesh.receiveShadow=true;root.add(idlerMesh,idlerHub,toothMesh);
+  const dummy=new THREE.Object3D(),meta=[];
+  for(let i=0;i<wheels.length;i++){const w=wheels[i];meta.push(w);dummy.position.set(w.x,w.y,w.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();wheelMesh.setMatrixAt(i,dummy.matrix);}
+  let hi=0,ti=0;
+  for(const y of sideYs)for(const x of [-length/2+1,length/2-1]){dummy.position.set(x,y,7.5);dummy.rotation.set(0,0,0);dummy.updateMatrix();idlerMesh.setMatrixAt(hi,dummy.matrix);dummy.position.y=y+Math.sign(y)*3.6;dummy.updateMatrix();idlerHub.setMatrixAt(hi,dummy.matrix);hi++;}
+  for(const y of sideYs)for(const x of [-length/2+1,length/2-1])for(let k=0;k<12;k++){const a=k*Math.PI/6;dummy.position.set(x+Math.sin(a)*5.8,y,7.5+Math.cos(a)*5.8);dummy.rotation.set(0,a,0);dummy.updateMatrix();toothMesh.setMatrixAt(ti++,dummy.matrix);}
+  wheelMesh.instanceMatrix.needsUpdate=hubMesh.instanceMatrix.needsUpdate=boltMesh.instanceMatrix.needsUpdate=armMesh.instanceMatrix.needsUpdate=true;idlerMesh.instanceMatrix.needsUpdate=idlerHub.instanceMatrix.needsUpdate=toothMesh.instanceMatrix.needsUpdate=true;
+  assembly.userData.wheels=wheels;
+  return {wheels,wheelMesh,hubMesh,boltMesh,armMesh,dummy};
+}
+function getRunningGear(root){const a=root.getObjectByName('running-gear');if(!a)return null;return {wheels:a.userData.wheels,wheelMesh:a.getObjectByName('road-wheels'),hubMesh:a.getObjectByName('wheel-hubs'),boltMesh:a.getObjectByName('wheel-bolts'),armMesh:a.getObjectByName('suspension-arms'),dummy:new THREE.Object3D()};}
+function updateRunningGear(gear,e){
+  if(!gear)return;const d=gear.dummy,spin=e.moving?(e.walk||0)*2.3:0;let bi=0,hi=0;
+  for(let i=0;i<gear.wheels.length;i++){const w=gear.wheels[i],a=spin+w.phase;d.position.set(w.x,w.y,w.z);d.rotation.set(0,a,0);d.scale.setScalar(1);d.updateMatrix();gear.wheelMesh.setMatrixAt(i,d.matrix);
+    for(const face of [-1,1]){d.position.set(w.x,w.y+face*3.05,w.z);d.rotation.set(0,a,0);d.updateMatrix();gear.hubMesh.setMatrixAt(hi++,d.matrix);}
+    for(let k=0;k<6;k++){const a2=a+k*Math.PI/3,ox=Math.cos(a2)*3.25,oz=Math.sin(a2)*3.25;d.position.set(w.x+ox,w.y+w.side*3.18,w.z+oz);d.rotation.set(0,a,0);d.scale.setScalar(1);d.updateMatrix();gear.boltMesh.setMatrixAt(bi++,d.matrix);}
+    d.position.set(w.x,w.y,w.z+4.5);d.rotation.set(0,Math.sin(a)*.035,0);d.scale.setScalar(1);d.updateMatrix();gear.armMesh.setMatrixAt(i,d.matrix);
+  }
+  gear.wheelMesh.instanceMatrix.needsUpdate=gear.hubMesh.instanceMatrix.needsUpdate=gear.boltMesh.instanceMatrix.needsUpdate=gear.armMesh.instanceMatrix.needsUpdate=true;
+}
+
 function tank(type, side) {
   const root = new THREE.Group(), body = group(root, 'body'), a = armor(side);
   const light = type === 'light_tank', spec = TANK_VISUALS[type] || TANK_VISUALS.tank;
@@ -289,13 +321,12 @@ function tank(type, side) {
   bevel(body,16,width-10,4,-length/2+5,0,20,a);
   const tracks = group(root, 'tracks');
   const chain = new THREE.InstancedMesh(geo('track-pad', () => new THREE.BoxGeometry(2.2,8,1.3)),steel(),104);
-  chain.name='track-chain';chain.userData={length,width,pads:52};chain.castShadow=chain.receiveShadow=true;tracks.add(chain);updateChain(chain,0);
+  chain.name='track-chain';chain.userData={length,width,pads:52};chain.castShadow=chain.receiveShadow=true;tracks.add(chain);
+  const grousers=new THREE.InstancedMesh(geo('track-grouser',()=>new THREE.BoxGeometry(1.1,5.8,.65)),steel(),104);grousers.name='track-grousers';tracks.add(grousers);updateChain(chain,0,grousers);
   for (const y of [-width / 2, width / 2]) {
     box(body, length + 3, 7, 13, 0, y, 7.5, rubber());
     for (let i = 0; i < 7; i++) {
       const x = -length / 2 + 4 + i * (length - 8) / 6;
-      cyl(body, 5.2, 8.2, x, y, 7.5, steel(), 'y');
-      cyl(body, 2.5, 8.6, x, y, 7.5, black(), 'y', 8);
     }
     for (let i = 0; i < 5; i++) box(body, 9, 2.5, 8, -23 + i * 11, y * 1.12, 16.5, a);
     box(body, length + 5, 9, 2, 0, y, 22, a);
@@ -384,6 +415,7 @@ function tank(type, side) {
   const idPlate = box(body,12,.7,5,length*.18,-width/2-4,20,trim(side));
   idPlate.userData.detail='unit-identification-panel';
   batch(root);
+  addRunningGear(root,length,width);
   // Muzzle flash is an animated pivot rather than a merged rigid part.
   const flashPivot = group(gun, 'flash');
   const f = mesh(flashPivot, geo('muzzle3', () => new THREE.SphereGeometry(1, 7, 5)), mat('muzzle3', '#fff3ba', 0, 1, { emissive: '#ffab35', emissiveIntensity: 3 }), n + 5, 0, 0);
@@ -605,7 +637,7 @@ function createRecord(e) {
   const radius = e.kind === 'building' ? e.w*.57 : Math.max(13, e.r+6);
   ring.scale.setScalar(radius); ring.position.z = .7; root.add(ring);
   scene.add(root);
-  const record = { entity: e, root, ring, chain:root.getObjectByName('track-chain'), gun:root.getObjectByName('gun'), turret:root.getObjectByName('turret'), recoil:root.getObjectByName('recoil'), flash:root.getObjectByName('flash'), rotor:root.getObjectByName('rotor'), tailRotor:root.getObjectByName('tailRotor'), radar:root.getObjectByName('radar'), legA:root.getObjectByName('leg-1'),legB:root.getObjectByName('leg1'),kneeA:root.getObjectByName('knee-1'),kneeB:root.getObjectByName('knee1'),armA:root.getObjectByName('arm-1'),armB:root.getObjectByName('arm1'),body:root.getObjectByName('body') };
+  const record = { entity: e, root, ring, chain:root.getObjectByName('track-chain'), grousers:root.getObjectByName('track-grousers'), runningGear:getRunningGear(root), gun:root.getObjectByName('gun'), turret:root.getObjectByName('turret'), recoil:root.getObjectByName('recoil'), flash:root.getObjectByName('flash'), rotor:root.getObjectByName('rotor'), tailRotor:root.getObjectByName('tailRotor'), radar:root.getObjectByName('radar'), legA:root.getObjectByName('leg-1'),legB:root.getObjectByName('leg1'),kneeA:root.getObjectByName('knee-1'),kneeB:root.getObjectByName('knee1'),armA:root.getObjectByName('arm-1'),armB:root.getObjectByName('arm1'),body:root.getObjectByName('body') };
   records.set(e.id,record);return record;
 }
 function init() {
@@ -733,7 +765,8 @@ function updateEntities() {
     if(b&&e.constructing)root.scale.z=Math.max(.06,e.progress);else root.scale.setScalar(1);
     if(item.turret)item.turret.rotation.z=b?-e.turret:-(e.turret-e.facing);
     if(item.recoil)item.recoil.position.x=-(e.recoil||0)*22;
-    if(item.chain && e.moving && (profile==='high'||!item.chainTime||G.time-item.chainTime>=.06)){updateChain(item.chain,e.walk*2.3);item.chainTime=G.time;}
+    if(item.chain && e.moving && (profile==='high'||!item.chainTime||G.time-item.chainTime>=.06)){updateChain(item.chain,e.walk*2.3,item.grousers);item.chainTime=G.time;}
+    if(item.runningGear)updateRunningGear(item.runningGear,e);
     if(b){const hp=e.hp/Math.max(1,e.maxHp);if(hp<.42&&hp>0&&G.time-(item.lastDamageFx||0)>1.35){emitVisualBurst(e.cx,e.cy,24,.62,true);item.lastDamageFx=G.time;}if(hp<.22&&hp>0&&G.time-(item.lastFireFx||0)>2.1){emitVisualBurst(e.cx,e.cy,18,.38,false);item.lastFireFx=G.time;}}
     const target=byId(e.targetId||e.aimId);
     if(item.gun && target && !target.dead && e.def.tankClass){const targetZ=target.def.flying?(target.def.alt||0):12;item.gun.rotation.y=-clamp(Math.atan2(targetZ-29,Math.max(10,rangeTo(e,target))),-.1,.55);}

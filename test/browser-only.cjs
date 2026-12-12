@@ -9,8 +9,13 @@ assert(!existsSync('godot'), 'Godot project must not be part of the browser-only
 assert(!existsSync('js/native.js'), 'native bridge file must not exist');
 assert(!pkg.scripts['build:android-assets'], 'Android build script must not exist');
 assert(pkg.scripts['build'], 'browser build script must exist');
-assert.match(renderer, /function spawnBuildingWreck\(/, 'buildings need a visual collapse and debris system');
-assert.match(renderer, /function updateVisualPhysics\(/, 'wreck debris and particles need frame-based physics');
-assert.match(renderer, /emitVisualBurst\(e\.cx,e\.cy/, 'damaged buildings need smoke/fire feedback');
-assert.match(renderer, /chain\.userData=\{length,width,pads:52\}/, 'tank tracks retain individual animated pads');
+assert(renderer.includes('function spawnBuildingWreck('), 'buildings need a visual collapse and debris system');
+assert(renderer.includes('function updateVisualPhysics('), 'wreck debris and particles need frame-based physics');
+assert(renderer.includes('emitVisualBurst(e.cx,e.cy'), 'damaged buildings need smoke/fire feedback');
+assert(renderer.includes('chain.userData={length,width,pads:52}'), 'tank tracks retain individual animated pads');
+assert(renderer.includes('function addRunningGear('), 'tanks need detailed instanced running gear');
+assert(renderer.includes('function updateRunningGear('), 'road wheels and suspension must animate');
+assert(renderer.includes("wheelMesh.name='road-wheels'"), 'road wheel meshes must be clone-resolvable');
+assert(renderer.includes("grousers.name='track-grousers'"), 'track pads need raised tread details');
+assert(!renderer.includes('userData.runningGear'), 'mesh references must not be stored in clone-serialized userData');
 console.log('BROWSER-ONLY CHECKS PASSED');
