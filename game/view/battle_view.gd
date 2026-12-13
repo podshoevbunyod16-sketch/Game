@@ -103,10 +103,15 @@ func _setup_environment() -> void:
 	var preset := 1
 	if _has_autoload():
 		preset = GameState.graphics_preset
+	# Distance haze should read as *depth*, not as a white veil over the army:
+	# keep it thin, tint it with the terrain rather than the bright sky colour,
+	# and lose it quickly with distance.
 	environment.fog_enabled = true
-	environment.fog_light_color = pal.get("fog", Color("d8c7a4"))
-	environment.fog_density = 0.0035
-	environment.fog_sky_affect = 0.35
+	environment.fog_light_color = pal.get("fog", Color("d8c7a4")).darkened(0.22)
+	environment.fog_light_energy = 0.55
+	environment.fog_density = 0.0016
+	environment.fog_sky_affect = 0.2
+	environment.fog_aerial_perspective = 0.15
 	environment.glow_enabled = preset >= 2
 	environment.ssao_enabled = false
 	_env.environment = environment

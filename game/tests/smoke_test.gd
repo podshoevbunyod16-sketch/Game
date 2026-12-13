@@ -9,6 +9,7 @@ const World := preload("res://game/core/world.gd")
 const GameData := preload("res://game/core/game_data.gd")
 const TerrainGen := preload("res://game/core/terrain_gen.gd")
 const Rng := preload("res://game/core/rng.gd")
+const MeshLib := preload("res://game/view/mesh_lib.gd")
 
 var failed := 0
 var passed := 0
@@ -34,6 +35,7 @@ func info(text: String) -> void:
 func run() -> void:
 	print("=== OPERATION SANDSTORM — headless simulation smoke test ===")
 	_test_terrain()
+	_test_mesh_colours()
 	_test_pathfinding()
 	_test_economy_and_construction()
 	_test_production_and_combat()
@@ -117,6 +119,41 @@ func _test_terrain() -> void:
 		var tm := TerrainGen.new()
 		tm.generate(mid, 51)
 		check(tm.nav.size >= 72, "map %s generates (size %d)" % [mid, tm.nav.size])
+
+
+func _test_mesh_colours() -> void:
+	print("-- meshes --")
+	# Procedural meshes must carry authored vertex colours: the 3D view renders
+	# with vertex_color_use_as_albedo, so a mesh without ARRAY_COLOR renders as
+	# a flat white silhouette.
+	for bid in ["command_center", "barracks", "power_plant", "war_factory"]:
+		var mesh: ArrayMesh = MeshLib.building_mesh(bid, "usa")
+		check(mesh.get_surface_count() > 0, "%s mesh has surfaces" % bid)
+		var colours := 0
+		var distinct := {}
+		for si in mesh.get_surface_count():
+			var arrays: Array = mesh.surface_get_arrays(si)
+			var carr = arrays[Mesh.ARRAY_COLOR]
+			if carr != null:
+				colours += carr.size()
+				for c in carr:
+					distinct[String(c)] = true
+		check(colours > 0, "%s mesh carries vertex colours (%d)" % [bid, colours])
+		check(distinct.size() >= 3, "%s mesh uses %d distinct colours" % [bid, distinct.size()])
+		# Reject an all-white build, which is what a lost colour channel looks like.
+		check(not (distinct.size() == 1 and distinct.has(String(Color(1, 1, 1)))), "%s mesh is not flat white" % bid)
+	for uid in ["rifleman_usa", "crusader_usa", "humvee_usa"]:
+		var umesh: ArrayMesh = MeshLib.unit_mesh(uid, "usa")
+		var ucol := 0
+		var udistinct := {}
+		for si in umesh.get_surface_count():
+			var uarrays: Array = umesh.surface_get_arrays(si)
+			var ucarr = uarrays[Mesh.ARRAY_COLOR]
+			if ucarr != null:
+				ucol += ucarr.size()
+				for c in ucarr:
+					udistinct[String(c)] = true
+		check(ucol > 0 and udistinct.size() >= 2, "%s unit mesh has %d colours" % [uid, udistinct.size()])
 
 
 func _test_pathfinding() -> void:
