@@ -8,6 +8,8 @@ on:
 permissions:
   contents: read
   actions: write
+  pull-requests: write
+  issues: write
 
 env:
   GODOT_VERSION: 4.6.2
@@ -33,9 +35,8 @@ jobs:
           unzip -q /tmp/g.zip -d .tools
           mv ".tools/Godot_v${GODOT_VERSION}-stable_linux.x86_64" .tools/godot
           chmod +x .tools/godot
-      # Compile check. The workflow run NAME is set to the error text so the
-      # result can be read via the Actions API even when logs/artifacts are
-      # blocked by a proxy.
+      # Compile check. Diagnostics are also written into a sticky pull-request
+      # comment, which is always readable through the API.
       - name: Compile and report
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -50,12 +51,42 @@ jobs:
           echo "compile status: $SIM"
           cat /tmp/compile.log | sed -n '1,240p'
           if [ "$SIM" = "ERROR" ]; then
-            MSG=$(grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log \
-              | head -3 | sed -E 's/res:\/\/game\///g' | tr '\n' '|' \
-              | tr -cd '[:alnum:] ._:/,-|[]()#' | cut -c1-620)
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}" \
-              -f name="COMPILE-ERROR ${MSG}" >/dev/null 2>&1
+            grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log \
+              | head -12 > /tmp/errors.txt
             exit 1
           fi
-          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}" \
-            -f name="COMPILE-OK" >/dev/null 2>&1
+          echo "no compile errors" > /tmp/errors.txt
+
+      - name: Post result to PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set +e
+          if [ ! -f /tmp/compile.log ]; then echo "probe did not run" > /tmp/errors.txt; fi
+          PR=$(gh pr list --head "$HEAD_BRANCH" --json number --jq '.[0].number' 2>/dev/null)
+          if [ -z "$PR" ]; then
+            echo "no PR for branch $HEAD_BRANCH"
+            exit 0
+          fi
+          {
+            echo "<!-- compile-probe -->"
+            echo "### Godot $GODOT_VERSION compile probe — $(date -u +%H:%M:%SZ)"
+            echo '```'
+            echo "godot --version: $(./.tools/godot --headless --version 2>&1 | head -1)"
+            echo "status: $( [ -s /tmp/errors.txt ] && grep -qE 'SCRIPT ERROR|Parse Error|Failed|ERROR' /tmp/errors.txt && echo FAILED || echo OK )"
+            head -c 3000 /tmp/errors.txt
+            echo '```'
+            echo "_Last 40 log lines:_"
+            echo '```'
+            tail -40 /tmp/compile.log 2>/dev/null | cut -c1-300
+            echo '```'
+          } > /tmp/comment.md
+          CID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
+            --jq '.[] | select(.body | startswith("<!-- compile-probe -->")) | .id' | head -1)
+          if [ -n "$CID" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${CID}" -F body=@/tmp/comment.md >/dev/null && echo "updated comment $CID"
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -F body=@/tmp/comment.md >/dev/null && echo "created comment"
+          fi
