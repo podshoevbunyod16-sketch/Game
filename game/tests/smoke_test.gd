@@ -83,6 +83,10 @@ func _test_terrain() -> void:
 					ok = false
 		check(ok, "start %s is buildable" % str(s))
 	# Determinism: same seed, same heights.
+	# Sampled values, printed so the RNG itself can be checked against python.
+	info("rng sample: %d %d %d" % [Rng.new(9031).randi_range(0, 99), Rng.new(9031).randi_range(0, 99), Rng.new(9031).randf_range(0.0, 1.0)])
+	var rq := Rng.new(9031)
+	info("rng stream: %d %d %d" % [rq.randi_range(0, 99999), rq.randi_range(0, 99999), rq.randi_range(0, 99999)])
 	var t2 := TerrainGen.new()
 	t2.generate("dunes", 9031)
 	var same := true

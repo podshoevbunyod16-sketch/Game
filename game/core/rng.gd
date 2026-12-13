@@ -13,11 +13,14 @@ func _init(seed_value: int = 12345) -> void:
 
 
 func next_uint() -> int:
-	var x: int = _state
-	x ^= (x << 13) & 0xFFFFFFFF
-	x ^= x >> 17
-	x ^= (x << 5) & 0xFFFFFFFF
-	_state = x & 0xFFFFFFFF
+	# xorshift32 on unsigned 32-bit lanes. Left shifts must be masked, and the
+	# right shift has to be logical: mask first so the sign bit never drags in
+	# stray 1-bits on the arithmetic shift.
+	var x: int = _state & 0xFFFFFFFF
+	x = (x ^ ((x << 13) & 0xFFFFFFFF)) & 0xFFFFFFFF
+	x = (x ^ (x >> 17)) & 0xFFFFFFFF
+	x = (x ^ ((x << 5) & 0xFFFFFFFF)) & 0xFFFFFFFF
+	_state = x
 	return _state
 
 
@@ -75,8 +78,10 @@ func value_noise_2d(x: float, y: float, freq: float, seed_offset: int) -> float:
 
 
 func _hash01(ix: int, iy: int, seed_offset: int) -> float:
+	# Wrap every intermediate into the unsigned 32-bit lane before mixing so the
+	# result is identical on every platform and engine version.
 	var h: int = (ix * 374761393 + iy * 668265263 + seed_offset * 2246822519) & 0xFFFFFFFF
-	h = (h ^ (h >> 13)) & 0xFFFFFFFF
-	h = (h * 1274126177) & 0xFFFFFFFF
-	h = (h ^ (h >> 16)) & 0xFFFFFFFF
+	h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+	h = h ^ (h >> 16)
+	h &= 0xFFFFFFFF
 	return float(h) / 4294967296.0
