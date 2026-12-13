@@ -2140,11 +2140,32 @@ func set_formation(name: String) -> void:
 		current_formation = name
 
 
+## Place each formation slot on its own walkable cell: `nearest_walkable` snaps
+## nearby points onto the same cell, which collapses a formation into a pile.
+func _unique_slot(target: Vector3, used: Dictionary) -> Vector3:
+	var cell := nav.world_to_cell(target)
+	if nav.is_walkable(cell) and not used.has(cell):
+		used[cell] = true
+		return nav.cell_to_world(cell)
+	for ring in range(1, 5):
+		for dz in range(-ring, ring + 1):
+			for dx in range(-ring, ring + 1):
+				if absi(dx) != ring and absi(dz) != ring:
+					continue
+				var c := Vector2i(cell.x + dx, cell.y + dz)
+				if nav.is_walkable(c) and not used.has(c):
+					used[c] = true
+					return nav.cell_to_world(c)
+	# Fully boxed in: fall back to the raw point so the order still completes.
+	return target
+
+
 func _formation_slots(dest: Vector3, count: int, formation: String = "wedge") -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if count <= 1:
 		out.append(dest)
 		return out
+	var used := {}
 	if formation == "line":
 		# Wide firing line facing the destination, so units do not block each
 		# other's line of fire.
@@ -2152,7 +2173,7 @@ func _formation_slots(dest: Vector3, count: int, formation: String = "wedge") ->
 		var half := float(count - 1) * 0.5
 		for i in count:
 			var p := Vector3(dest.x + (float(i) - half) * spacing_line, 0.0, dest.z)
-			out.append(nav.nearest_walkable(p))
+			out.append(_unique_slot(p, used))
 		return out
 	if formation == "box":
 		# Hollow rectangle, corners filled first.
@@ -2166,13 +2187,13 @@ func _formation_slots(dest: Vector3, count: int, formation: String = "wedge") ->
 				if out.size() >= count:
 					break
 				var p := Vector3(ox + float(c) * spacing_box, 0.0, oz + float(r) * spacing_box)
-				out.append(nav.nearest_walkable(p))
+				out.append(_unique_slot(p, used))
 		return out
 	var spacing := 2.6
 	var rings := 1
 	while rings * rings < count:
 		rings += 1
-	out.append(dest)
+	out.append(_unique_slot(dest, used))
 	var placed := 1
 	var ring := 1
 	while placed < count:
@@ -2183,8 +2204,7 @@ func _formation_slots(dest: Vector3, count: int, formation: String = "wedge") ->
 			var angle := TAU * float(i) / float(per_ring) + float(ring) * 0.4
 			var r := float(ring) * spacing
 			var p := Vector3(dest.x + cos(angle) * r, 0.0, dest.z + sin(angle) * r)
-			p = nav.nearest_walkable(p)
-			out.append(p)
+			out.append(_unique_slot(p, used))
 			placed += 1
 		ring += 1
 	return out
