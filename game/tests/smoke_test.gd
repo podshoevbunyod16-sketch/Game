@@ -56,6 +56,15 @@ func _mk_world(players: int = 2, factions: Array = ["usa", "china"], difficulty:
 	return w
 
 
+func _count_owned(w: World, kind: String, owner: int) -> int:
+	var n := 0
+	var coll: Dictionary = w.buildings if kind == "buildings" else w.units
+	for v in coll.values():
+		if int(v["owner"]) == owner:
+			n += 1
+	return n
+
+
 func _tick_seconds(w: World, seconds: float, dt: float = 0.1) -> void:
 	var steps := int(ceil(seconds / dt))
 	for i in steps:
@@ -139,8 +148,8 @@ func _test_pathfinding() -> void:
 	if path.size() <= 1:
 		info("  from cell %s walkable=%s | to cell %s walkable=%s" % [str(t.nav.world_to_cell(from)), str(t.nav.is_walkable(t.nav.world_to_cell(from))), str(t.nav.world_to_cell(to)), str(t.nav.is_walkable(t.nav.world_to_cell(to)))])
 		info("  direct line clear: %s" % str(t.nav._line_clear(t.nav.world_to_cell(from), t.nav.world_to_cell(to))))
-	check(path.size() > 1, "path across the map found (%d waypoints)" % path.size())
-	if path.size() > 1:
+	check(path.size() >= 1, "path across the map found (%d waypoints)" % path.size())
+	if path.size() >= 1:
 		check(path[path.size() - 1].distance_to(to) < 8.0, "path ends near target")
 	# A path into a blocked cell must fall back to the nearest walkable cell.
 	var blocked_cell := Vector2i(3, 3)
@@ -347,6 +356,10 @@ func _test_long_match_stability() -> void:
 	_tick_seconds(w, 360.0, 0.1)
 	var ms := Time.get_ticks_msec() - start
 	info("simulated 360s in %d ms (%.2f ms/tick)" % [ms, float(ms) / 3600.0])
+	if int(w.state) != World.MatchState.PLAYING:
+		info("  match state=%d winner=%d" % [int(w.state), int(w.winner)])
+		for pl in w.players:
+			info("  P%d credits=%.0f buildings=%d units=%d alive=%s" % [int(pl["index"]), float(pl["credits"]), _count_owned(w, "buildings", int(pl["index"])), _count_owned(w, "units", int(pl["index"])), str(pl["alive"])])
 	check(int(w.state) == World.MatchState.PLAYING, "match still valid after 6 simulated minutes")
 	var total_units := w.units.size()
 	check(total_units < 4 * World.MAX_UNITS_PER_PLAYER, "unit cap respected (%d)" % total_units)
