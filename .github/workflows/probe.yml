@@ -109,7 +109,7 @@ jobs:
             echo '```'
             echo "_capture log:_"
             echo '```'
-            grep -E "^(PASS|FAIL|saved|=== capture)" /tmp/capture.log 2>/dev/null | head -40 | cut -c1-200
+            grep -E "^(PASS|FAIL|saved|=== capture|capture:)" /tmp/capture.log 2>/dev/null | head -40 | cut -c1-200
             echo '```'
             echo "_smoke failures + diagnostics:_"
             echo '```'
