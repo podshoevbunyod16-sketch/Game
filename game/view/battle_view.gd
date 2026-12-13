@@ -125,7 +125,7 @@ func _setup_environment() -> void:
 	_sun.directional_shadow_blend_splits = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(_sun)
-	_sun.rotation_degrees = Vector3(-52, -38, 0)
+	_sun.rotation_degrees = Vector3(-88, -38, 0)
 	add_child(_env)
 	if preset >= 1:
 		var fill := DirectionalLight3D.new()
