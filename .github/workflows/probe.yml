@@ -52,7 +52,14 @@ jobs:
               echo "$OUT" | grep -E "SCRIPT ERROR|Parse Error|error" | head -4 >> /tmp/errors.txt
             fi
           done
+          # Boot the real main scene headless for a few frames. Type errors that
+          # only surface when a script is instantiated appear here.
+          timeout 60 .tools/godot --headless --path . --quit-after 90 > /tmp/load.log 2>&1 || true
+          echo "=== LOAD LOG ==="
+          cat /tmp/load.log
           .tools/godot --headless --path . --import > /tmp/compile.log 2>&1
+          grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid (get|set)" /tmp/load.log \
+            | head -30 >> /tmp/errors.txt
           SIM=OK
           if [ -s /tmp/errors.txt ]; then
             SIM=ERROR
