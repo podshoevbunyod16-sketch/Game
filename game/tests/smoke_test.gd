@@ -137,11 +137,11 @@ func _test_mesh_colours() -> void:
 			if carr != null:
 				colours += carr.size()
 				for c in carr:
-					distinct[String(c)] = true
+					distinct[c.to_html(false)] = true
 		check(colours > 0, "%s mesh carries vertex colours (%d)" % [bid, colours])
 		check(distinct.size() >= 3, "%s mesh uses %d distinct colours" % [bid, distinct.size()])
 		# Reject an all-white build, which is what a lost colour channel looks like.
-		check(not (distinct.size() == 1 and distinct.has(String(Color(1, 1, 1)))), "%s mesh is not flat white" % bid)
+		check(not (distinct.size() == 1 and distinct.has(Color(1, 1, 1).to_html(false))), "%s mesh is not flat white" % bid)
 	for uid in ["rifleman_usa", "crusader_usa", "humvee_usa"]:
 		var umesh: ArrayMesh = MeshLib.unit_mesh(uid, "usa")
 		var ucol := 0
@@ -152,7 +152,7 @@ func _test_mesh_colours() -> void:
 			if ucarr != null:
 				ucol += ucarr.size()
 				for c in ucarr:
-					udistinct[String(c)] = true
+					udistinct[c.to_html(false)] = true
 		check(ucol > 0 and udistinct.size() >= 2, "%s unit mesh has %d colours" % [uid, udistinct.size()])
 
 
