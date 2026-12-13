@@ -205,6 +205,11 @@ func _build_ui() -> void:
 	_root.add_child(_deck)
 	_deck_hbox = HBoxContainer.new()
 	_deck_hbox.add_theme_constant_override("separation", 10)
+	# A Control's size only ever grows to satisfy its minimum, never shrinks back:
+	# when a tall context menu (build list) had inflated the deck, the panel then
+	# stayed 370-odd pixels tall and pushed the order buttons off the bottom of
+	# the screen. Re-assert the deck rect whenever the minimum changes.
+	_deck.minimum_size_changed.connect(_enforce_deck_size)
 	_deck.add_child(_deck_hbox)
 
 	# Minimap column.
@@ -384,6 +389,17 @@ func _layout() -> void:
 	_low_power_banner.size = Vector2(w * 0.6, 20)
 	_fps_label.position = Vector2(w - 90, h - _deck_height - 38)
 	_fps_label.size = Vector2(84, 16)
+
+
+func _enforce_deck_size() -> void:
+	var w := _screen_size.x
+	var h := _screen_size.y
+	if w <= 0.0 or h <= 0.0:
+		return
+	if not is_equal_approx(_deck.size.y, _deck_height) or not is_equal_approx(_deck.size.x, w):
+		_deck.position = Vector2(0, h - _deck_height)
+		_deck.size = Vector2(w, _deck_height)
+		_deck_hbox.size = Vector2(w, _deck_height)
 
 
 func deploy_deck(w: float, h: float) -> void:
@@ -582,6 +598,7 @@ func _update_context() -> void:
 	var key := _context_key()
 	if key == _last_context_key:
 		_update_queue_row()
+		_enforce_deck_size.call_deferred()
 		return
 	_last_context_key = key
 	_clear(_context_box)
@@ -935,6 +952,7 @@ var _queue_key := ""
 
 
 func _update_queue_row() -> void:
+	_enforce_deck_size.call_deferred()
 	var key := ""
 	if _selected_building != 0:
 		var b = world.buildings.get(_selected_building, null)
