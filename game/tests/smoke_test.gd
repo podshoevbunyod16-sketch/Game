@@ -182,7 +182,15 @@ func _test_economy_and_construction() -> void:
 	# Harvesting yields credits.
 	var credits_before := float(p["credits"])
 	var harv = harvesters[0]
-	w.issue_harvest([int(harv["handle"])], Vector2i(-1, -1), 0)
+	var hd := int(harv["handle"])
+	w.issue_harvest([hd], Vector2i(-1, -1), 0)
+	for step in 6:
+		_tick_seconds(w, 12.0)
+		var hu = w.units.get(hd, null)
+		if hu == null:
+			info("  harvester vanished")
+			break
+		info("  t+%ds state=%s load=%d pos=%s order=%d credits=%.0f" % [int((step + 1) * 12), str(hu["harvest_state"]), int(hu["harvest_load"]), str(hu["pos"]), int(hu["order"]), float(p["credits"])])
 	_tick_seconds(w, 70.0)
 	check(float(p["credits"]) > credits_before, "harvesting delivered supplies (+%d)" % int(float(p["credits"]) - credits_before))
 	# Place a power plant, let the dozer construct it.

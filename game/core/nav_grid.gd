@@ -289,9 +289,13 @@ func find_path(from: Vector3, to: Vector3, allow_partial: bool = true) -> Packed
 	# Replace final point with the exact request position when it is reachable.
 	if found and is_walkable(world_to_cell(to)):
 		points[points.size() - 1] = Vector3(to.x, height_at(to.x, to.z), to.z)
-	# Defensive: a valid search must yield at least a start and an end point.
-	if points.size() < 2:
-		points.append(cell_to_world(goal))
+	# A reachable request must always return start + goal. (A straight line from
+	# start to goal collapses the smoothed path to a single point.)
+	if found and points.size() < 2:
+		points.append(Vector3(to.x, height_at(to.x, to.z), to.z))
+	# Defensive: any partial path still returns something walkable.
+	if points.size() < 2 and not found:
+		points.append(cell_to_world(cells[cells.size() - 1]))
 	for p in points:
 		var pp := Vector3(p.x, height_at(p.x, p.z), p.z)
 		if out.is_empty() or out[out.size() - 1].distance_to(pp) > 0.35:
