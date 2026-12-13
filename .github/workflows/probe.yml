@@ -98,7 +98,7 @@ jobs:
             echo '```'
             echo "_smoke log (head):_"
             echo '```'
-            grep -vE "^\[|reimport|loading_editor|update_scripts|DONE" /tmp/smoke.log 2>/dev/null | head -34 | cut -c1-280
+            grep -vE "^\[|reimport|loading_editor|update_scripts|DONE" /tmp/smoke.log 2>/dev/null | head -400 | cut -c1-280
             echo '```'
             echo "_smoke failures + diagnostics:_"
             echo '```'
