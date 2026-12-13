@@ -88,6 +88,12 @@ func _test_terrain() -> void:
 	info("rng sample: %d %d %d" % [Rng.new(9031).randi_range(0, 99), Rng.new(9031).randi_range(0, 99), Rng.new(9031).randf_range(0.0, 1.0)])
 	var rq: RefCounted = Rng.new(9031)
 	info("rng stream: %d %d %d" % [rq.randi_range(0, 99999), rq.randi_range(0, 99999), rq.randi_range(0, 99999)])
+	# Cross-map leak probe: generate a *different* map in between. If outputs
+	# still differ, some generator state is global (static / engine cache).
+	var tx := TerrainGen.new()
+	tx.generate("canyon", 9031)
+	var shared := Rng.new(9031)
+	tx.generate("dunes", 9031, shared)
 	var t2 := TerrainGen.new()
 	t2.generate("dunes", 9031)
 	var same := true
@@ -99,6 +105,11 @@ func _test_terrain() -> void:
 			break
 	if first_diff >= 0:
 		info("first height mismatch at cell %d: %.4f vs %.4f" % [first_diff, t.nav.heights[first_diff], t2.nav.heights[first_diff]])
+	var leak := 0
+	for i in t.nav.heights.size():
+		if absf(t.nav.heights[i] - tx.nav.heights[i]) > 0.0001:
+			leak += 1
+	info("leak probe: %d/%d cells differ between fresh-gen and reused gen" % [leak, t.nav.heights.size()])
 	check(same, "terrain generation is deterministic")
 	var twins := true
 	for i in t.supplies.size():
