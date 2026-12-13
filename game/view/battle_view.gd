@@ -1150,6 +1150,13 @@ func set_ghost(bid: String, faction: String) -> void:
 	_ghost.material_override = m
 	_ghost.visible = true
 	_placement_preview.visible = true
+	# Park the ghost somewhere sane until the caller supplies a cell; otherwise it
+	# renders at the mesh origin, detached from the battlefield.
+	var def0: Dictionary = GameData.BUILDINGS.get(bid, {})
+	var fp0: Array = def0.get("footprint", [2, 2])
+	var fpv0 := Vector2i(int(fp0[0]), int(fp0[1]))
+	_placement_footprint = fpv0
+	_ghost.position = _footprint_center(world.nav.world_to_cell(_default_ghost_pos()), fpv0)
 	var def: Dictionary = GameData.BUILDINGS.get(bid, {})
 	var fp: Array = def.get("footprint", [2, 2])
 	_placement_footprint = Vector2i(int(fp[0]), int(fp[1]))
@@ -1163,6 +1170,8 @@ func update_placement(cell: Vector2i, valid: bool) -> void:
 	_ghost.position = _footprint_center(origin, def_fp) + Vector3(0, 0.2, 0)
 	_ghost.material_override.albedo_color = Color(0.4, 1.0, 0.6, 0.4) if valid else Color(1.0, 0.3, 0.25, 0.45)
 	var mm: MultiMesh = _placement_preview.multimesh
+	if mm == null:
+		return
 	var k := 0
 	for dz in def_fp.y:
 		for dx in def_fp.x:
@@ -1182,6 +1191,12 @@ func update_placement(cell: Vector2i, valid: bool) -> void:
 func hide_placement() -> void:
 	_ghost.visible = false
 	_placement_preview.visible = false
+
+
+func _default_ghost_pos() -> Vector3:
+	# Centre of the player's own base: a safe, on-camera default.
+	var start: Vector2i = world.players[view_player]["start_cell"]
+	return world.nav.cell_to_world(start)
 
 
 func _footprint_center(origin: Vector2i, fp: Vector2i) -> Vector3:
