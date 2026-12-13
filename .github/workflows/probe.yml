@@ -117,7 +117,7 @@ jobs:
             echo '```'
             echo "_capture log:_"
             echo '```'
-            grep -E "^(PASS|FAIL|saved|=== capture|capture:|VIEWDBG)" /tmp/capture.log 2>/dev/null | head -30 | cut -c1-200
+            grep -E "^(PASS|FAIL|saved|=== capture|capture:)" /tmp/capture.log 2>/dev/null | head -30 | cut -c1-200
             echo '```'
             echo "_capture errors:_"
             echo '```'

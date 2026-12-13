@@ -102,6 +102,14 @@ func run() -> void:
 		session.camera_rig.focus(session.world.units[army[0]]["pos"])
 		session.camera_rig.zoom_target = 60.0
 	await _wait(0.8)
+	print("capture: hud deck children=", _count_children(session.hud._orders_row),
+		" orders_row size=", session.hud._orders_row.size,
+		" context_box=", _count_children(session.hud._context_box),
+		" deck=", session.hud._orders_row.is_visible_in_tree())
+	var first: Node = session.hud._orders_row.get_child(0) if session.hud._orders_row.get_child_count() > 0 else null
+	if first != null:
+		print("capture: first btn size=", first.size, " min=", first.custom_minimum_size,
+			" vis=", first.visible, " pos=", first.global_position)
 	await _shot("08_army_selected")
 	# 9. Firefight: spawn an enemy attack next to our army.
 	if not army.is_empty():
@@ -156,6 +164,10 @@ func _legal_screen_cell(session, bid: String) -> Vector2:
 				best = sp
 	print("capture: legal placement candidates=", found, " anchor=", anchor)
 	return best
+
+
+func _count_children(n: Node) -> int:
+	return n.get_child_count() if n != null else -1
 
 
 func _force_build(session, bid: String) -> void:
