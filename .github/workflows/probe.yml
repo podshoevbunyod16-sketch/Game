@@ -102,7 +102,7 @@ jobs:
             echo '```'
             echo "_smoke failures + diagnostics:_"
             echo '```'
-            grep -E "FAIL|DBG|waypoints|mismatch" /tmp/smoke.log | head -40 | cut -c1-300
+            grep -E "FAIL|DBG|waypoints|mismatch" /tmp/smoke.log | grep -v complete_production | head -60 | cut -c1-300
             echo '```'
           } > /tmp/comment.md
           echo "comment body bytes: $(wc -c < /tmp/comment.md)"
