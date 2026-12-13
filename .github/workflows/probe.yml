@@ -96,10 +96,17 @@ jobs:
           echo "branch=$HEAD_BRANCH repo=$GITHUB_REPOSITORY"
           STATUS=OK
           if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log; then STATUS=FAILED; fi
+          # Never let a slow, older run overwrite a newer result.
+          BRANCH_HEAD=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_BRANCH}" --jq .sha 2>/dev/null)
+          echo "run sha=$GITHUB_SHA branch head=$BRANCH_HEAD"
+          if [ -n "$BRANCH_HEAD" ] && [ "$BRANCH_HEAD" != "$GITHUB_SHA" ]; then
+            echo "stale run — skipping publish"
+            exit 0
+          fi
           # Build comment body.
           {
             echo "<!-- compile-probe -->"
-            echo "### Godot compile probe — $STATUS — $(date -u +%H:%M:%SZ)"
+            echo "### Godot compile probe — $STATUS — ${GITHUB_SHA:0:7} — $(date -u +%H:%M:%SZ)"
             echo '```'
             head -c 3000 /tmp/errors.txt
             echo '```'
