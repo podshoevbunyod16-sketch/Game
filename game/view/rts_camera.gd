@@ -88,34 +88,45 @@ func _input(event: InputEvent) -> void:
 		var st := event as InputEventScreenTouch
 		if st.pressed:
 			_touches[st.index] = st.position
+			_touch_count = _touches.size()
+			if _touch_count == 2:
+				_begin_gesture()
 		else:
 			_touches.erase(st.index)
-		_touch_count = _touches.size()
-		if _touch_count == 2:
-			var pts: Array = _touches.values()
-			var p0: Vector2 = pts[0]
-			var p1: Vector2 = pts[1]
-			_pinch_start_dist = p0.distance_to(p1)
-			_pinch_start_zoom = zoom_target
-			_twist_start_angle = (p1 - p0).angle()
-			_twist_start_yaw = yaw_target
-	elif event is InputEventScreenDrag:
+			_touch_count = _touches.size()
+		return
+	if event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		_touches[sd.index] = sd.position
 		if _touches.size() == 2:
-			var pts2: Array = _touches.values()
-			var q0: Vector2 = pts2[0]
-			var q1: Vector2 = pts2[1]
-			var d := q0.distance_to(q1)
-			if _pinch_start_dist > 1.0:
-				var factor := d / _pinch_start_dist
-				zoom_target = clampf(_pinch_start_zoom / maxf(0.2, factor), MIN_ZOOM, MAX_ZOOM)
-			var ang := (q1 - q0).angle()
-			var dtheta := wrapf(ang - _twist_start_angle, -PI, PI)
-			yaw_target = _twist_start_yaw - dtheta * 0.8
-		elif _touches.size() == 1:
-			# One finger drag on the ground in "camera mode" is handled by the
-			# input router; nothing here.
+			_update_gesture()
+		return
+
+
+func _begin_gesture() -> void:
+	var pts: Array = _touches.values()
+	if pts.size() < 2:
+		return
+	var p0: Vector2 = pts[0]
+	var p1: Vector2 = pts[1]
+	_pinch_start_dist = maxf(1.0, p0.distance_to(p1))
+	_pinch_start_zoom = zoom_target
+	_twist_start_angle = (p1 - p0).angle()
+	_twist_start_yaw = yaw_target
+
+
+func _update_gesture() -> void:
+	var pts: Array = _touches.values()
+	if pts.size() < 2:
+		return
+	var p0: Vector2 = pts[0]
+	var p1: Vector2 = pts[1]
+	var dist_now := maxf(1.0, p0.distance_to(p1))
+	var factor := dist_now / _pinch_start_dist
+	zoom_target = clampf(_pinch_start_zoom / maxf(0.2, factor), MIN_ZOOM, MAX_ZOOM)
+	var ang := (p1 - p0).angle()
+	var dtheta := wrapf(ang - _twist_start_angle, -PI, PI)
+	yaw_target = _twist_start_yaw - dtheta * 0.8
 
 
 func start_two_finger_pan() -> void:
