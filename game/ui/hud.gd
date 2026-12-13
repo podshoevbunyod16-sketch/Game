@@ -238,7 +238,6 @@ func _build_ui() -> void:
 	_selection_title = Theme2.style_label(Label.new(), 15, Theme2.TEXT, true)
 	_selection_title.text = "NO SELECTION"
 	_selection_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_selection_title.clip_text = true
 	info_col.add_child(_selection_title)
 	_selection_sub = Theme2.style_label(Label.new(), 11, Theme2.TEXT_DIM)
 	_selection_sub.text = "Tap a unit or building"
