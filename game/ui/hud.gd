@@ -64,6 +64,7 @@ var _context_box: VBoxContainer
 var _queue_row: HBoxContainer
 var _queue_title: Label
 var _orders_row: HBoxContainer
+var _orders_scroll: ScrollContainer
 var _menu_panel: PanelContainer
 var _menu_visible := false
 var _hint_bar: Label
@@ -276,9 +277,19 @@ func _build_ui() -> void:
 	_queue_row = HBoxContainer.new()
 	_queue_row.add_theme_constant_override("separation", 4)
 	context_v.add_child(_queue_row)
+	# The order deck can be wider than a phone in portrait (nine 74px buttons),
+	# so it lives in its own horizontal scroller: the row stays one line and the
+	# player swipes for the rest instead of the buttons running off-screen.
+	_orders_scroll = ScrollContainer.new()
+	_orders_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_orders_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_orders_scroll.custom_minimum_size = Vector2(0, 52)
+	_orders_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	context_v.add_child(_orders_scroll)
 	_orders_row = HBoxContainer.new()
 	_orders_row.add_theme_constant_override("separation", 4)
-	context_v.add_child(_orders_row)
+	_orders_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_orders_scroll.add_child(_orders_row)
 
 	# Hint bar (slim strip over the deck).
 	_hint_bar = Theme2.style_label(Label.new(), 11, Theme2.TEXT_MUTED)
@@ -962,8 +973,9 @@ func _build_order_row() -> void:
 		specs.append(["HARVEST", "harvest", "harvest", "Automatically gather supplies"])
 	if has_builder:
 		specs.append(["STOP", "stop", "stop", "Stop current orders"])
+	var bw := 74.0 if not _compact else 62.0
 	for spec in specs:
-		var b := _make_command_button(String(spec[0]), String(spec[1]), Vector2(74, 46), String(spec[3]))
+		var b := _make_command_button(String(spec[0]), String(spec[1]), Vector2(bw, 46), String(spec[3]))
 		var action := String(spec[2])
 		b.pressed.connect(func() -> void: request_command.emit(action))
 		_orders_row.add_child(b)
