@@ -381,7 +381,7 @@ func _build_roads_and_water() -> void:
 		for x in nav.size:
 			if nav.terrain_type[z * nav.size + x] != 5:
 				continue
-			var p := nav.cell_to_world(Vector2i(x, z))
+			var p: Vector3 = nav.cell_to_world(Vector2i(x, z))
 			var c := NavGrid.CELL * 0.5
 			verts.append_array([
 				Vector3(p.x - c, p.y + 0.06, p.z - c),
@@ -1141,7 +1141,7 @@ func update_placement(cell: Vector2i, valid: bool) -> void:
 			var c := Vector2i(origin.x + dx, origin.y + dz)
 			if not world.nav.in_bounds(c):
 				continue
-			var p := world.nav.cell_to_world(c)
+			var p: Vector3 = world.nav.cell_to_world(c)
 			var basis := Basis.IDENTITY.scaled(Vector3(1.0, 0.2, 1.0))
 			var color := Color(0.35, 0.95, 1.0, 0.28) if valid else Color(1.0, 0.3, 0.25, 0.36)
 			mm.set_instance_transform(k, Transform3D(basis, p + Vector3(0, 0.12, 0)))

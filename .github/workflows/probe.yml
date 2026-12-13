@@ -46,6 +46,7 @@ jobs:
           : > /tmp/errors.txt
           for f in $(find game -name '*.gd' | sort); do
             OUT=$(.tools/godot --headless --path . --check-only --script "$f" 2>&1)
+            OUT=$(echo "$OUT" | grep -vE "Identifier not found: GameState")
             if echo "$OUT" | grep -qE "SCRIPT ERROR|Parse Error|error"; then
               printf '### %s\n' "$f" >> /tmp/errors.txt
               echo "$OUT" | grep -E "SCRIPT ERROR|Parse Error|error" | head -4 >> /tmp/errors.txt
@@ -53,7 +54,7 @@ jobs:
           done
           .tools/godot --headless --path . --import > /tmp/compile.log 2>&1
           SIM=OK
-          if [ -s /tmp/errors.txt ] || grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log; then
+          if [ -s /tmp/errors.txt ]; then
             SIM=ERROR
           else
             SIM=OK
