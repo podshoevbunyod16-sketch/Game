@@ -134,6 +134,12 @@ func run() -> void:
 	get_window().size = Vector2i(720, 1280)
 	await _wait(1.0)
 	session.hud._on_resize()
+	await _wait(0.6)
+	print("capture: PORTRAIT screen=", session.hud._screen_size, " deck_h=", session.hud._deck_height,
+		" deck min=", session.hud._deck.get_combined_minimum_size(), " deck size=", session.hud._deck.size,
+		" pos=", session.hud._deck.position, " hbox=", session.hud._deck_hbox.size,
+		" orders min=", session.hud._orders_row.get_combined_minimum_size(),
+		" scroll size=", session.hud._orders_scroll.size, " scroll pos=", session.hud._orders_scroll.global_position)
 	await _shot("10_phone_portrait")
 	get_window().size = Vector2i(1600, 720)
 	await _wait(0.6)
