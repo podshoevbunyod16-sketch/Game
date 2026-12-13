@@ -993,11 +993,14 @@ func _update_units(dt: float) -> void:
 				_do_idle(u, dt)
 				_auto_engage(u, dt)
 		# Ground units sit on the terrain; aircraft hover.
+		var upos: Vector3 = u["pos"]
 		if not u["air"]:
-			u["pos"].y = nav.height_at(u["pos"].x, u["pos"].z)
-		# Keep speed-scaled units inside the map.
-		u["pos"].x = clampf(u["pos"].x, 1.0, float(nav.size) * NavGrid.CELL - 1.0)
-		u["pos"].z = clampf(u["pos"].z, 1.0, float(nav.size) * NavGrid.CELL - 1.0)
+			upos.y = nav.height_at(upos.x, upos.z)
+		# Keep units inside the map.
+		var limit := float(nav.size) * NavGrid.CELL - 1.0
+		upos.x = clampf(upos.x, 1.0, limit)
+		upos.z = clampf(upos.z, 1.0, limit)
+		u["pos"] = upos
 		if u["hp"] <= 0.0:
 			dead.append(u["handle"])
 	for h in dead:
@@ -1443,8 +1446,6 @@ func _fire_weapon(from_pos: Vector3, target: Dictionary, w: Dictionary, owner: i
 func apply_damage(target: Dictionary, damage: float, wclass: String, attacker_owner: int) -> void:
 	var armor := String(target.get("armor", "infantry"))
 	var mult := GameData.damage_multiplier(wclass, armor)
-	if target.has("hits_air_bonus"):
-		pass
 	var dmg := damage * mult
 	if dmg <= 0.0:
 		return
@@ -1505,6 +1506,7 @@ func _splash_damage(center: Vector3, radius: float, damage: float, wclass: Strin
 
 
 func _update_projectiles(dt: float) -> void:
+	var dtc := minf(dt, 0.12)
 	var keep: Array = []
 	for pr in projectiles:
 		var target = _lookup_target(int(pr["target_handle"]), String(pr["target_kind"]))
@@ -1515,7 +1517,7 @@ func _update_projectiles(dt: float) -> void:
 			pr["target_pos"] = aim
 		var to := aim - pr["pos"]
 		var d := to.length()
-		var step := float(pr["speed"]) * dt
+		var step := float(pr["speed"]) * dtc
 		pr["life"] = float(pr["life"]) - dt
 		if d <= step or float(pr["life"]) <= 0.0:
 			# Impact.

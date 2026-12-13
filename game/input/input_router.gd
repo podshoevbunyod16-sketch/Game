@@ -37,6 +37,7 @@ signal twist_rotate(delta: float)
 signal placement_move(position: Vector2)
 signal placement_confirm(position: Vector2)
 signal placement_cancel()
+signal select_army_requested()
 
 const DRAG_THRESHOLD := 14.0
 const LONG_PRESS_TIME := 0.42
@@ -64,6 +65,8 @@ var _pan_active := false
 var _pan_last := Vector2.ZERO
 var _mouse_over_ui := false
 var _rbutton := false
+## Assigned by the match controller: Callable(screen_pos) -> {kind, handle}.
+var pick_at: Callable
 
 
 func setup(p_camera, p_world, p_hud, p_view, player: int) -> void:
@@ -117,7 +120,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		drag_pan.emit((event as InputEventPanGesture).delta * 24.0)
 	elif event is InputEventKey:
-		_key(event as InputEventKey)
+		var ek := event as InputEventKey
+		if ek.pressed and not ek.echo:
+			if ek.keycode == KEY_A and ek.ctrl_pressed:
+				select_army_requested.emit()
+				get_viewport().set_input_as_handled()
+			elif ek.keycode == KEY_ESCAPE:
+				if placement_mode:
+					placement_cancel.emit()
+				else:
+					context_command.emit(Vector2(-1, -1))
+				get_viewport().set_input_as_handled()
 
 
 func _mouse_button(mb: InputEventMouseButton) -> void:
@@ -269,39 +282,9 @@ var _last_tap_time := -1.0
 
 
 func _pick(screen: Vector2) -> Variant:
-	# Controller implements the actual picking; this is a convenience bridge.
-	if has_method("pick_at"):
-		return call("pick_at", screen)
-	return null
-
-
-# ---------------------------------------------------------------------------
-# KEYBOARD
-# ---------------------------------------------------------------------------
-func _key(k: InputEventKey) -> void:
-	if not k.pressed or k.echo:
-		return
-	var handled := true
-	match k.keycode:
-		KEY_ESCAPE:
-			if placement_mode:
-				placement_cancel.emit()
-			else:
-				context_command.emit(Vector2(-1, -1))
-		KEY_A:
-			if k.ctrl_pressed:
-				context_command.emit(Vector2(-2, -2))
-		KEY_G:
-			pass
-		KEY_S:
-			if k.ctrl_pressed:
-				pass
-		KEY_SPACE:
-			pass
-		_:
-			handled = false
-	if handled:
-		get_viewport().set_input_as_handled()
+	if not pick_at.is_valid():
+		return null
+	return pick_at.call(screen)
 
 
 # ---------------------------------------------------------------------------

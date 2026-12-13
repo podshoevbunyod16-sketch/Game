@@ -76,17 +76,17 @@ func _setup_scene() -> void:
 	battle_root.name = "Battlefield"
 	add_child(battle_root)
 	view = BattleView.new()
-	battle_root.add_child(view)
 	view.setup(world, my_player)
+	battle_root.add_child(view)
 	camera_rig = CameraRig.new()
 	camera_rig.name = "CameraRig"
-	add_child(camera_rig)
 	camera_rig.setup(battle_root, Vector2(float(world.nav.size) * 4.0, float(world.nav.size) * 4.0))
+	battle_root.add_child(camera_rig)
 	# Frame the human base.
 	var cc = world.buildings.get(world.players[my_player]["command_center"], null)
-	camera_rig.target = cc["pos"] if cc != null else world.terrain.nav.cell_to_world(world.players[my_player]["start_cell"])
-	camera_rig.focus(camera_rig.target)
-	battle_root.add_child(camera_rig)
+	var start_pos: Vector3 = cc["pos"] if cc != null else world.terrain.nav.cell_to_world(world.players[my_player]["start_cell"])
+	camera_rig.target = start_pos
+	camera_rig.focus(start_pos)
 
 
 func _setup_hud() -> void:
@@ -130,22 +130,17 @@ func _setup_input() -> void:
 	router.placement_confirm.connect(_on_place_confirm)
 	router.placement_move.connect(_on_place_move)
 	router.placement_cancel.connect(_cancel_placement)
+	router.select_army_requested.connect(func() -> void: _on_hud_command("select_army"))
 	# Selection rectangle overlay.
 	var draw_layer := CanvasLayer.new()
 	draw_layer.layer = 9
 	add_child(draw_layer)
-	var box := Control.new()
+	var box := DragBox.new()
 	box.name = "DragBox"
+	box.router = router
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.draw.connect(func() -> void:
-		var r: Rect2 = router.drag_rect()
-		if r.size.x > 2.0 and r.size.y > 2.0:
-			box.draw_rect(r, Color(0.35, 0.9, 1.0, 0.12), true)
-			box.draw_rect(r, Color(0.35, 0.9, 1.0, 0.8), false, 1.5))
 	draw_layer.add_child(box)
-	box.set_process(true)
-	var _tick = func() -> void: pass
 
 
 func _apply_settings() -> void:
@@ -160,9 +155,6 @@ func _apply_settings() -> void:
 func _process(delta: float) -> void:
 	if world == null:
 		return
-	# Drive the selection box redraw every frame for pointer feedback.
-	var dragbox := get_node_or_null("CanvasLayer/DragBox")
-	var vp := get_viewport()
 	if not paused and not game_over:
 		sim_time += delta
 		world.speed = game_speed
@@ -171,9 +163,25 @@ func _process(delta: float) -> void:
 	_update_overlays(delta)
 
 
-func _update_overlays(delta: float) -> void:
-	# Keep the ghost / placement preview aligned with the current position.
+func _update_overlays(_delta: float) -> void:
 	pass
+
+
+## Full-screen overlay that paints the marquee selection rectangle.
+class DragBox:
+	extends Control
+	var router
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		if router == null:
+			return
+		var r: Rect2 = router.drag_rect()
+		if r.size.x > 2.0 and r.size.y > 2.0:
+			draw_rect(r, Color(0.35, 0.9, 1.0, 0.12), true)
+			draw_rect(r, Color(0.35, 0.9, 1.0, 0.85), false, 1.5)
 
 
 func _consume_events() -> void:
@@ -543,7 +551,6 @@ func _on_place_move(screen: Vector2) -> void:
 	var cell := world.nav.world_to_cell(g)
 	var result := world.can_place_building(my_player, _build_bid, cell)
 	view.update_placement(cell, bool(result["ok"]))
-	world._pending_place_cell = cell
 	hud.set_placement(true, _build_bid, bool(result["ok"]))
 
 

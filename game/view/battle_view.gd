@@ -98,8 +98,9 @@ func _setup_environment() -> void:
 	environment.ambient_light_color = pal.get("sky", Color("9fc4dd"))
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_white = 1.2
-	var preset := GameState.graphics_preset if Engine.has_singleton("GameState") == false else 1
-	preset = GameState.graphics_preset if _has_autoload() else 1
+	var preset := 1
+	if _has_autoload():
+		preset = GameState.graphics_preset
 	environment.fog_enabled = true
 	environment.fog_light_color = pal.get("fog", Color("d8c7a4"))
 	environment.fog_density = 0.0035
@@ -184,7 +185,6 @@ func _build_terrain_chunk(nav: NavGrid, x0: int, z0: int, x1: int, z1: int, cell
 	var pal_colors: Array = world.terrain.TERRAIN_COLORS.get(world.terrain.biome, world.terrain.TERRAIN_COLORS["desert"])
 	var vert_index := {}
 	var idx := PackedInt32Array()
-	var rng := 0.0
 	for z in range(z0, z1 + 1):
 		for x in range(x0, x1 + 1):
 			var i := z * nav.size + x
@@ -218,9 +218,7 @@ func _build_terrain_chunk(nav: NavGrid, x0: int, z0: int, x1: int, z1: int, cell
 			var b: int = vert_index.get(Vector2i(x + 1, z), 0)
 			var c2: int = vert_index.get(Vector2i(x, z + 1), 0)
 			var d: int = vert_index.get(Vector2i(x + 1, z + 1), 0)
-			# Skip fully blocked cells to save triangles on mobile.
-			if x < x1 - 0 or z < z1 - 0:
-				idx.append_array([a, c2, b, b, c2, d])
+			idx.append_array([a, c2, b, b, c2, d])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -648,9 +646,6 @@ func _update_supply_glow(delta: float) -> void:
 	var mm: MultiMesh = _supply_crystals.multimesh
 	if mm == null:
 		return
-	var store: Array = []
-	for pi in 0:
-		pass
 	# Cheap: only animate every few frames.
 	if int(_crate_anim * 8.0) % 3 != 0:
 		return
@@ -1019,7 +1014,7 @@ func _spawn_smoke(pos: Vector3, size: float, life: float) -> void:
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fx_root.add_child(mi)
-	_add_fx_script(mi, {"life": life, "fade": true, "grow": 2.6, "rise": 1.2, "start_size": size})
+	_add_fx_script(mi, {"life": life, "fade": true, "grow": 2.6, "rise": 1.2, "start_size": size, "base_alpha": 0.7})
 
 
 func _spawn_ring(pos: Vector3, radius: float, life: float) -> void:
@@ -1040,7 +1035,7 @@ func _spawn_ring(pos: Vector3, radius: float, life: float) -> void:
 	mi.position = pos + Vector3(0, 0.3, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fx_root.add_child(mi)
-	_add_fx_script(mi, {"life": life, "fade": true, "grow": radius / 1.0 * 2.0 + 1.0, "start_size": 1.0})
+	_add_fx_script(mi, {"life": life, "fade": true, "grow": radius * 2.0 + 1.0, "start_size": 1.0, "base_alpha": 0.8})
 
 
 func _spawn_debris(pos: Vector3) -> void:
@@ -1093,10 +1088,8 @@ func _update_fx(delta: float) -> void:
 			continue
 		var mat: StandardMaterial3D = node.material_override
 		if mat != null and bool(cfg.get("fade", false)):
-			var a := 1.0 - t
 			var c := mat.albedo_color
-			mat.albedo_color = Color(c.r, c.g, c.b, c.a * (0.0 if t > 0.8 else 1.0) if t <= 1.0 else 0.0)
-			mat.albedo_color.a = (float(cfg.get("base_alpha", c.a))) * (1.0 - t)
+			mat.albedo_color = Color(c.r, c.g, c.b, float(cfg.get("base_alpha", c.a)) * (1.0 - t))
 		if float(cfg.get("grow", 0.0)) > 0.0:
 			var s := lerpf(1.0, float(cfg["grow"]), sqrt(t))
 			node.scale = Vector3(s, s, s)

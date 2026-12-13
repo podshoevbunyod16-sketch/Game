@@ -1,0 +1,61 @@
+name: Compile probe
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  GODOT_VERSION: 4.6.2
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache engine
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: godot-${{ env.GODOT_VERSION }}-linux
+      - name: Fetch engine
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .tools
+          curl -fsSL --retry 5 --retry-all-errors -o /tmp/g.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d .tools
+          mv ".tools/Godot_v${GODOT_VERSION}-stable_linux.x86_64" .tools/godot
+          chmod +x .tools/godot
+      # Compile check. The workflow run NAME is set to the error text so the
+      # result can be read via the Actions API even when logs/artifacts are
+      # blocked by a proxy.
+      - name: Compile and report
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set +e
+          .tools/godot --headless --path . --import > /tmp/compile.log 2>&1
+          SIM=OK
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log; then
+            SIM=ERROR
+          fi
+          echo "compile status: $SIM"
+          cat /tmp/compile.log | sed -n '1,240p'
+          if [ "$SIM" = "ERROR" ]; then
+            MSG=$(grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log \
+              | head -3 | sed -E 's/res:\/\/game\///g' | tr '\n' '|' \
+              | tr -cd '[:alnum:] ._:/,-|[]()#' | cut -c1-620)
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}" \
+              -f name="COMPILE-ERROR ${MSG}" >/dev/null 2>&1
+            exit 1
+          fi
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}" \
+            -f name="COMPILE-OK" >/dev/null 2>&1
