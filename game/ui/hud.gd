@@ -51,6 +51,7 @@ var _alert_timer := 0.0
 var _deck: PanelContainer
 var _deck_hbox: HBoxContainer
 var _minimap_panel: PanelContainer
+var _info_col: VBoxContainer
 var _minimap: Control
 var _minimap_texture: ImageTexture
 var _minimap_size := Vector2(150, 150)
@@ -235,6 +236,7 @@ func _build_ui() -> void:
 	# Info column.
 	var info_col := VBoxContainer.new()
 	info_col.custom_minimum_size = Vector2(196, 0)
+	_info_col = info_col
 	info_col.add_theme_constant_override("separation", 4)
 	_deck_hbox.add_child(info_col)
 	_selection_title = Theme2.style_label(Label.new(), 15, Theme2.TEXT, true)
@@ -283,7 +285,7 @@ func _build_ui() -> void:
 	_orders_scroll = ScrollContainer.new()
 	_orders_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_orders_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_orders_scroll.custom_minimum_size = Vector2(0, 52)
+	_orders_scroll.custom_minimum_size = Vector2(0, 0)
 	_orders_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	context_v.add_child(_orders_scroll)
 	_orders_row = HBoxContainer.new()
@@ -380,6 +382,8 @@ func _on_resize() -> void:
 		_deck_height += 16
 	_minimap.custom_minimum_size = _minimap_size
 	_minimap_panel.custom_minimum_size = Vector2(_minimap_size.x + 16, 0)
+	if _info_col != null:
+		_info_col.custom_minimum_size = Vector2(120 if _compact else 196, 0)
 	_layout()
 
 
