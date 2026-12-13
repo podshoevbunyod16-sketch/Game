@@ -88,6 +88,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          SHA: ${{ github.sha }}
         run: |
           set +e
           if [ ! -f /tmp/compile.log ]; then echo "probe did not run" > /tmp/errors.txt; fi
@@ -137,6 +138,16 @@ jobs:
             fi
             echo "post exit=$? out=$(cat /tmp/post.out | head -c 300)"
           fi
-          # Secondary channel: a commit on ci-diagnostics (independent of PR).
+          # Secondary channel: push the rendered screenshots to a scratch branch
+          # so they can be downloaded without the Actions artifact API.
+          if [ -d screenshots ] && [ "$(ls -A screenshots 2>/dev/null)" ]; then
+            git config user.name "ci-probe"
+            git config user.email "ci@example.invalid"
+            git checkout -q --orphan ci-screens 2>/dev/null || git checkout -q ci-screens
+            git rm -rq --cached . 2>/dev/null
+            git add -f screenshots
+            git commit -qm "screens: ${GITHUB_SHA:0:7}" && \
+              git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens 2>&1 | tail -2
+          fi
           echo "===== diagnosis end ====="
           exit 0
