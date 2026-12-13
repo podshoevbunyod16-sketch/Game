@@ -191,6 +191,8 @@ static func get_icon(key: String) -> Texture2D:
 			_sil_wrench(img, size, Color("ffd166"))
 		"repair":
 			_sil_wrench(img, size, Color("8fe2c0"))
+		"formation":
+			_sil_formation(img, size, Color("77e0a8"))
 		"patrol":
 			_sil_patrol(img, size, Color("59e8ff"))
 		"rally":
@@ -452,6 +454,18 @@ static func _sil_flame(img: Image, size: int, accent: Color) -> void:
 	_rect(img, size, 24, 28, 40, 42, Color("8a3b2a"))
 	_tri(img, size, Vector2(32, 10), Vector2(42, 28), Vector2(22, 28), Color("ff9d3c"))
 	_tri(img, size, Vector2(32, 16), Vector2(38, 28), Vector2(26, 28), Color("ffd166"))
+
+
+static func _sil_formation(img: Image, size: int, c: Color) -> void:
+	# Three chevrons in a wedge, the usual RTS formation glyph.
+	var gap := float(size) / 5.0
+	for row in 3:
+		var y := float(size) * 0.3 + float(row) * gap * 0.8
+		var half := gap * (0.6 + float(row) * 0.55)
+		for k in 3:
+			var x := float(size) * 0.5 + (float(k) - 1.0) * half
+			img.fill_rect(Rect2i(int(x) - 2, int(y), 4, 4), c)
+			img.fill_rect(Rect2i(int(x) - 1, int(y) + 4, 2, 3), c.lightened(0.2))
 
 
 static func _sil_arrow(img: Image, size: int, c: Color) -> void:

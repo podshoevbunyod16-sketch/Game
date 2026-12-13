@@ -688,7 +688,14 @@ func _make_command_button(title: String, icon_key: String, size: Vector2, toolti
 		lbl.add_theme_color_override("font_color", Theme2.TEXT_DIM)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stack.add_child(lbl)
-		stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		# Margin-style insets rather than a full-rect preset: anchoring a VBox to
+		# its Button parent before the button has a size left it at zero on some
+		# layouts, which made the whole deck look empty.
+		stack.set_anchors_preset(Control.PRESET_FULL_RECT)
+		stack.offset_left = 2.0
+		stack.offset_top = 2.0
+		stack.offset_right = -2.0
+		stack.offset_bottom = -2.0
 		b.add_child(stack)
 	else:
 		b.text = title
@@ -893,7 +900,7 @@ func _build_order_row() -> void:
 		specs.append(["STOP", "stop", "stop", "Stop current orders"])
 		# Formations: a small segmented control, like C&C's stance buttons.
 		for f in [["WEDGE", "wedge"], ["LINE", "line"], ["BOX", "box"]]:
-			specs.append(["%s" % f[0], "formation", "form_%s" % f[1], "%s formation for the next move order" % String(f[0]).capitalize()])
+			specs.append([String(f[0]), "formation", "form_%s" % String(f[1]), "%s formation for the next move order" % String(f[0]).capitalize()])
 	if has_harvester:
 		specs.append(["HARVEST", "harvest", "harvest", "Automatically gather supplies"])
 	if has_builder:
