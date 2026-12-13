@@ -136,9 +136,10 @@ func _legal_screen_cell(session, bid: String) -> Vector2:
 	var anchor: Vector2 = cam.unproject_position(base)
 	var best := Vector2(-1, -1)
 	var best_d := 1e20
-	for gy in range(-4, 5):
-		for gx in range(-6, 7):
-			var sp := anchor + Vector2(float(gx) * 26.0, float(gy) * 26.0)
+	var found := 0
+	for gy in range(-9, 10):
+		for gx in range(-12, 13):
+			var sp := anchor + Vector2(float(gx) * 22.0, float(gy) * 22.0)
 			if not rect.has_point(sp):
 				continue
 			var g = session.camera_rig.screen_to_ground(sp)
@@ -147,10 +148,12 @@ func _legal_screen_cell(session, bid: String) -> Vector2:
 			var cell: Vector2i = session.world.nav.world_to_cell(g)
 			if not bool(session.world.can_place_building(0, bid, cell)["ok"]):
 				continue
+			found += 1
 			var d := sp.distance_to(anchor)
 			if d < best_d:
 				best_d = d
 				best = sp
+	print("capture: legal placement candidates=", found, " anchor=", anchor)
 	return best
 
 
