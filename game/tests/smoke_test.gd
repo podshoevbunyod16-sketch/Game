@@ -225,6 +225,8 @@ func _test_economy_and_construction() -> void:
 			check(queued, "infantry queued")
 			info("DBG riflemen before=%d units_before=%d" % [rifle_before, units_before])
 			_tick_seconds(w, 12.0)
+			for ev in w.events:
+				info("DBG evt %s %s" % [String(ev.get("type", "?")), str(ev.get("handle", ev.get("id", "")))])
 			info("DBG infantry: count=%d before=%d available_now=%d total=%d" % [w.player_unit_count(0), units_before, w.available_unit_room(0), w.units.size()])
 			info("DBG queue left=%d credits=%.0f" % [barracks["producing"].size(), float(p["credits"])])
 			var dbg_docks: Array = []
