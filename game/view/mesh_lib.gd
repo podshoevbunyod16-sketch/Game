@@ -515,8 +515,15 @@ static func _build_command_center(mesh: ArrayMesh, faction: String, hull: Color,
 	_foundation(mesh, w, w)
 	# Multi-tier headquarters.
 	_box(Vector3(8.0, 2.6, 8.0), Vector3(0, 1.5, 0), Color("a39a8a"), mesh)
-	_box(Vector3(6.2, 1.8, 6.2), Vector3(0, 3.7, 0), Color("b0a795"), mesh)
-	_box(Vector3(4.2, 1.4, 4.2), Vector3(0, 5.3, 0), Color("bcb2a0"), mesh)
+	_box(Vector3(6.2, 1.8, 6.2), Vector3(0, 3.7, 0), Color("a89f8d"), mesh)
+	_box(Vector3(4.2, 1.4, 4.2), Vector3(0, 5.3, 0), Color("b2a894"), mesh)
+	# Roof detail: parapet, AC plant and ducting so the top tier is not a blank
+	# pale plate when it catches the sun.
+	_box(Vector3(4.5, 0.22, 4.5), Vector3(0, 6.05, 0), Color("8d8577"), mesh)
+	_box(Vector3(1.5, 0.5, 2.2), Vector3(-1.1, 6.35, 0.4), Color("8f8a7e"), mesh)
+	_box(Vector3(0.9, 0.34, 0.9), Vector3(1.25, 6.28, -1.25), Color("7d7870"), mesh)
+	for dz2 in [-0.7, 0.1, 0.9]:
+		_box(Vector3(3.0, 0.08, 0.16), Vector3(0, 6.2, dz2), Color("6f6a60"), mesh)
 	# Window strip band.
 	for y in [1.9, 3.9]:
 		_box(Vector3(8.06, 0.45, 8.06), Vector3(0, float(y), 0), WINDOW_GLASS, mesh)
