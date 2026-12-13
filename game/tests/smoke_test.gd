@@ -197,9 +197,9 @@ func _test_economy_and_construction() -> void:
 		_tick_seconds(w, 12.0)
 		var hu = w.units.get(hd, null)
 		if hu == null:
-			info("  harvester vanished")
+			info("DBG harvester vanished")
 			break
-		info("  t+%ds state=%s load=%d pos=%s order=%d credits=%.0f" % [int((step + 1) * 12), str(hu["harvest_state"]), int(hu["harvest_load"]), str(hu["pos"]), int(hu["order"]), float(p["credits"])])
+		info("DBG t+%ds state=%s load=%d pos=%s order=%d credits=%.0f" % [int((step + 1) * 12), str(hu["harvest_state"]), int(hu["harvest_load"]), str(hu["pos"]), int(hu["order"]), float(p["credits"])])
 	_tick_seconds(w, 70.0)
 	check(float(p["credits"]) > credits_before, "harvesting delivered supplies (+%d)" % int(float(p["credits"]) - credits_before))
 	# Place a power plant, let the dozer construct it.
@@ -357,9 +357,9 @@ func _test_long_match_stability() -> void:
 	var ms := Time.get_ticks_msec() - start
 	info("simulated 360s in %d ms (%.2f ms/tick)" % [ms, float(ms) / 3600.0])
 	if int(w.state) != World.MatchState.PLAYING:
-		info("  match state=%d winner=%d" % [int(w.state), int(w.winner)])
+		info("DBG match state=%d winner=%d" % [int(w.state), int(w.winner)])
 		for pl in w.players:
-			info("  P%d credits=%.0f buildings=%d units=%d alive=%s" % [int(pl["index"]), float(pl["credits"]), _count_owned(w, "buildings", int(pl["index"])), _count_owned(w, "units", int(pl["index"])), str(pl["alive"])])
+			info("DBG P%d credits=%.0f buildings=%d units=%d alive=%s" % [int(pl["index"]), float(pl["credits"]), _count_owned(w, "buildings", int(pl["index"])), _count_owned(w, "units", int(pl["index"])), str(pl["alive"])])
 	check(int(w.state) == World.MatchState.PLAYING, "match still valid after 6 simulated minutes")
 	var total_units := w.units.size()
 	check(total_units < 4 * World.MAX_UNITS_PER_PLAYER, "unit cap respected (%d)" % total_units)
