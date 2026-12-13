@@ -31,6 +31,7 @@ const DECK_HEIGHT_HINT := 196
 var world
 var my_player: int = 0
 var view
+var _camera_rig = null
 var touch_mode := false
 
 var _root: Control
@@ -216,8 +217,10 @@ func _build_ui() -> void:
 	var mm_title := Theme2.style_label(Label.new(), 11, Theme2.GOLD, true)
 	mm_title.text = "TACTICAL MAP"
 	minimap_v.add_child(mm_title)
-	_minimap = Control.new()
-	_minimap.custom_minimum_size = _minimap_size
+	var mm := MinimapView.new()
+	mm.custom_minimum_size = _minimap_size
+	mm.clip_contents = true
+	_minimap = mm
 	_minimap.mouse_filter = Control.MOUSE_FILTER_STOP
 	_minimap.gui_input.connect(_on_minimap_input)
 	minimap_v.add_child(_minimap)
@@ -960,6 +963,12 @@ func _update_queue_row() -> void:
 # ---------------------------------------------------------------------------
 # MINIMAP
 # ---------------------------------------------------------------------------
+## The match owns the camera rig, not the battle view; hand it to the HUD so the
+## minimap can draw the current field of view.
+func set_camera_rig(p_rig) -> void:
+	_camera_rig = p_rig
+
+
 func _update_minimap(delta: float) -> void:
 	_minimap_dirty += delta
 	if _minimap_dirty < 0.2:
@@ -1019,7 +1028,37 @@ func _update_minimap(delta: float) -> void:
 		_minimap_texture = ImageTexture.create_from_image(img)
 	else:
 		_minimap_texture.update(img)
-	_minimap.queue_redraw()
+	var widget = _minimap
+	if widget != null:
+		widget.texture = _minimap_texture
+		widget.ready_to_draw = true
+		widget.cam_rect = _camera_view_rect(n)
+		widget.queue_redraw()
+
+
+## Convert the camera's ground footprint into minimap-local pixels.
+func _camera_view_rect(n: int) -> Rect2:
+	if _camera_rig == null or _minimap == null:
+		return Rect2()
+	var rig = _camera_rig
+	var corners: Array[Vector3] = []
+	for sx in [0.0, 1.0]:
+		for sy in [0.0, 1.0]:
+			var sp := view.get_viewport().get_visible_rect().size * Vector2(sx, sy)
+			var g = rig.screen_to_ground(sp)
+			if g != null:
+				corners.append(g)
+	if corners.size() < 4:
+		return Rect2()
+	var world_size := float(n) * 4.0
+	var minp := Vector2(1e20, 1e20)
+	var maxp := Vector2(-1e20, -1e20)
+	for c in corners:
+		var p := Vector2(c.x / world_size, c.z / world_size)
+		minp = Vector2(minf(minp.x, p.x), minf(minp.y, p.y))
+		maxp = Vector2(maxf(maxp.x, p.x), maxf(maxp.y, p.y))
+	var r := Rect2(minp * _minimap.size, (maxp - minp) * _minimap.size)
+	return r
 
 
 func _draw_minimap_dot(img: Image, n: int, cell: Vector2i, color: Color, r: int) -> void:
@@ -1052,11 +1091,26 @@ func _minimap_click(local: Vector2) -> void:
 	request_minimap.emit(cell)
 
 
-func _draw() -> void:
-	# Minimap background + camera viewport rectangle overlay.
-	if _minimap == null:
-		return
+## Minimap widget: paints the baked terrain/unit texture and the camera's
+## current field of view on top of it.
+class MinimapView:
+	extends Control
+	var texture: ImageTexture = null
+	var cam_rect := Rect2()
+	var ready_to_draw := false
+	var frame_color := Color(1, 0.8, 0.4, 0.85)
 
-
-func _draw_minimap_overlay() -> void:
-	pass
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		draw_rect(rect, Color(0.03, 0.05, 0.06))
+		if texture != null:
+			draw_texture_rect(texture, rect, false)
+		else:
+			# Before the first bake: a calm grid so the panel never looks broken.
+			for i in range(1, 4):
+				var f := float(i) / 4.0
+				draw_line(Vector2(size.x * f, 0), Vector2(size.x * f, size.y), Color(1, 1, 1, 0.05), 1.0)
+				draw_line(Vector2(0, size.y * f), Vector2(size.x, size.y * f), Color(1, 1, 1, 0.05), 1.0)
+		if ready_to_draw and cam_rect.size.x > 0.0:
+			draw_rect(cam_rect, frame_color, false, 1.0)
+		draw_rect(rect, Color(0.24, 0.34, 0.38), false, 1.0)

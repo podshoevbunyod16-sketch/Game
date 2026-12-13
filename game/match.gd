@@ -96,6 +96,7 @@ func _setup_hud() -> void:
 	add_child(ui_layer)
 	hud = Hud.new()
 	hud.setup(world, my_player, view)
+	hud.set_camera_rig(camera_rig)
 	ui_layer.add_child(hud)
 	hud.request_build_place.connect(_on_request_build)
 	hud.request_cancel_placement.connect(_cancel_placement)

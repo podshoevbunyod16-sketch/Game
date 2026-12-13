@@ -94,10 +94,11 @@ func _setup_environment() -> void:
 	environment.sky = sky
 	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = float(pal.get("ambient", 0.6))
+	environment.ambient_light_energy = float(pal.get("ambient", 0.6)) * 0.55
 	environment.ambient_light_color = pal.get("sky", Color("9fc4dd"))
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_white = 1.2
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_white = 1.0
+	environment.tonemap_exposure = 0.92
 	var preset := 1
 	if _has_autoload():
 		preset = GameState.graphics_preset
@@ -110,7 +111,7 @@ func _setup_environment() -> void:
 	_env.environment = environment
 	_sun = DirectionalLight3D.new()
 	_sun.light_color = pal.get("sun", Color("fff1d6"))
-	_sun.light_energy = float(pal.get("sun_energy", 1.2))
+	_sun.light_energy = float(pal.get("sun_energy", 1.2)) * 0.78
 	_sun.shadow_enabled = preset >= 1
 	_sun.directional_shadow_max_distance = 140.0
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
