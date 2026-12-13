@@ -235,18 +235,8 @@ func _test_economy_and_construction() -> void:
 			var queued := w.queue_unit(barracks["handle"], String(opts[0]["id"]))
 			check(queued, "infantry queued")
 			_tick_seconds(w, 12.0)
-			info("DBG infantry after 12s: count=%d (before %d) opts0=%s" % [w.player_unit_count(0), units_before, str(opts[0]["id"]) if not opts.is_empty() else "-"])
-			var mine := 0
-			for uu in w.units.values():
-				if int(uu["owner"]) == 0:
-					mine += 1
-			var rifle := 0
-			for uu in w.units.values():
-				if String(uu["id"]) == "rifleman_usa":
-					rifle += 1
-			info("DBG units total=%d owner0=%d riflemen=%d" % [w.units.size(), mine, rifle])
-			var bq: Array = barracks["producing"]
-			info("DBG queue left: %d credits=%.0f limit=%d" % [bq.size(), float(p["credits"]), w.unit_limit])
+			info("DBG infantry: count=%d before=%d available_now=%d total=%d" % [w.player_unit_count(0), units_before, w.available_unit_room(0), w.units.size()])
+			info("DBG queue left=%d credits=%.0f" % [barracks["producing"].size(), float(p["credits"])])
 			check(w.player_unit_count(0) > units_before, "infantry produced")
 
 

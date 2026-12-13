@@ -2111,6 +2111,12 @@ func player_unit_count(owner: int) -> int:
 	return _count_units(owner)
 
 
+## How many more units this player may queue right now (C&C-style unit cap:
+## the cap counts live units plus everything already in production queues).
+func available_unit_room(owner: int) -> int:
+	return unit_limit - _count_units(owner) - _queued_units(owner)
+
+
 func player_buildings(owner: int) -> Array:
 	var out := []
 	for b in buildings.values():
