@@ -55,11 +55,14 @@ jobs:
           done
           # Boot the real main scene headless for a few frames. Type errors that
           # only surface when a script is instantiated appear here.
+          timeout 180 .tools/godot --headless --path . --quit-after 90 -- --test=smoke > /tmp/smoke.log 2>&1 || true
+          echo "=== SMOKE LOG ==="
+          cat /tmp/smoke.log
           timeout 60 .tools/godot --headless --path . --quit-after 90 > /tmp/load.log 2>&1 || true
           echo "=== LOAD LOG ==="
           cat /tmp/load.log
           .tools/godot --headless --path . --import > /tmp/compile.log 2>&1
-          grep -E "SCRIPT ERROR: (Compile|Parse) Error|Invalid call|Invalid (get|set) index|Nonexistent function" /tmp/load.log \
+          grep -E "SCRIPT ERROR: (Compile|Parse) Error|Invalid call|Invalid (get|set) index|Nonexistent function|^\s*FAIL" /tmp/load.log /tmp/smoke.log \
             | grep -v "Failed to compile depended scripts" | head -30 >> /tmp/errors.txt
           SIM=OK
           if [ -s /tmp/errors.txt ]; then
@@ -93,9 +96,9 @@ jobs:
             echo '```'
             head -c 3000 /tmp/errors.txt
             echo '```'
-            echo "_load log head:_"
+            echo "_smoke log (head):_"
             echo '```'
-            grep -vE "^\[|reimport|loading_editor|update_scripts|DONE" /tmp/load.log 2>/dev/null | head -30 | cut -c1-280
+            grep -vE "^\[|reimport|loading_editor|update_scripts|DONE" /tmp/smoke.log 2>/dev/null | head -34 | cut -c1-280
             echo '```'
           } > /tmp/comment.md
           echo "comment body bytes: $(wc -c < /tmp/comment.md)"
