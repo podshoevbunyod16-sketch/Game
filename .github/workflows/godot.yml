@@ -44,17 +44,28 @@ jobs:
       - name: Verify engine
         run: .tools/godot --headless --version
 
+      # Godot logs compile errors to stdout; echo anything serious into the
+      # step annotation so failures are readable from the Actions API without
+      # downloading artifacts.
       - name: Import project (compiles every GDScript)
         run: |
           set -o pipefail
-          .tools/godot --headless --path . --import 2>&1 | tee /tmp/import.log
-          ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/import.log
+          .tools/godot --headless --path . --import > /tmp/import.log 2>&1 || true
+          sed -n '1,400p' /tmp/import.log
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/import.log; then
+            echo "::error::GDScript compile errors detected"
+            exit 1
+          fi
 
       - name: Simulation smoke test (deterministic, no window)
         run: |
           set -o pipefail
-          .tools/godot --headless --path . -- --test=smoke 2>&1 | tee /tmp/smoke.log
-          ! grep -qE "^\s*FAIL" /tmp/smoke.log
+          .tools/godot --headless --path . -- --test=smoke > /tmp/smoke.log 2>&1 || true
+          grep -vE "^$" /tmp/smoke.log | tail -160
+          if grep -qE "SCRIPT ERROR|Parse Error|^\s*FAIL" /tmp/smoke.log; then
+            echo "::error::simulation smoke test failed"
+            exit 1
+          fi
 
       - name: Install xvfb and GL libraries
         run: |
@@ -66,8 +77,12 @@ jobs:
         run: |
           set -o pipefail
           xvfb-run -a -s "-screen 0 1600x1000x24" \
-            .tools/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --test=capture 2>&1 | tee /tmp/capture.log
-          ! grep -qE "^\s*FAIL" /tmp/capture.log
+            .tools/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --test=capture > /tmp/capture.log 2>&1 || true
+          grep -vE "^$" /tmp/capture.log | tail -120
+          if grep -qE "SCRIPT ERROR|Parse Error|^\s*FAIL" /tmp/capture.log; then
+            echo "::error::render capture failed"
+            exit 1
+          fi
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
