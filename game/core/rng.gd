@@ -24,34 +24,38 @@ func next_uint() -> int:
 	return _state
 
 
-func randf() -> float:
+## Method names deliberately avoid @GlobalScope built-ins (randf, randi_range,
+## randf_range): an unqualified call to those inside a script can bind to the
+## engine's *global* generator, which is seeded from the clock and therefore
+## made terrain generation non-reproducible.
+func next_float() -> float:
 	return float(next_uint()) / 4294967296.0
 
 
-func randi_range(lo: int, hi: int) -> int:
+func rand_int(lo: int, hi: int) -> int:
 	if hi <= lo:
 		return lo
-	return lo + int(randf() * float(hi - lo + 1))
+	return lo + int(self.next_float() * float(hi - lo + 1))
 
 
-func randf_range(lo: float, hi: float) -> float:
-	return lo + randf() * (hi - lo)
+func rand_float(lo: float, hi: float) -> float:
+	return lo + self.next_float() * (hi - lo)
 
 
 func chance(p: float) -> bool:
-	return randf() < p
+	return self.next_float() < p
 
 
 func pick(arr: Array):
 	if arr.is_empty():
 		return null
-	return arr[randi_range(0, arr.size() - 1)]
+	return arr[self.rand_int(0, arr.size() - 1)]
 
 
 func shuffled(arr: Array) -> Array:
 	var out := arr.duplicate()
 	for i in range(out.size() - 1, 0, -1):
-		var j := randi_range(0, i)
+		var j: int = self.rand_int(0, i)
 		var tmp = out[i]
 		out[i] = out[j]
 		out[j] = tmp

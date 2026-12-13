@@ -78,8 +78,8 @@ func generate(id: String, match_seed: int, shared_rng = null) -> void:
 
 
 func _build_heightfield(rng: Rng, n: int) -> void:
-	var noise_seed := rng.randi_range(1, 100000)
-	var ridge_seed := rng.randi_range(1, 100000)
+	var noise_seed := rng.rand_int(1, 100000)
+	var ridge_seed := rng.rand_int(1, 100000)
 	# Canyon gets walls on a ring near the edges plus ridges.
 	var wall_strength := 0.0
 	if biome == "canyon":
@@ -131,7 +131,7 @@ func _flatten_around(cell: Vector2i, radius: int, height: float, strength: float
 
 
 func _build_walkability(rng: Rng, n: int) -> void:
-	var cliff_seed := rng.randi_range(1, 100000)
+	var cliff_seed := rng.rand_int(1, 100000)
 	for z in n:
 		for x in n:
 			var i := z * n + x
@@ -159,7 +159,7 @@ func _build_walkability(rng: Rng, n: int) -> void:
 
 
 func _paint_terrain(rng: Rng, n: int) -> void:
-	var paint_seed := rng.randi_range(1, 100000)
+	var paint_seed := rng.rand_int(1, 100000)
 	for z in n:
 		for x in n:
 			var i := z * n + x
@@ -188,8 +188,8 @@ func _paint_terrain(rng: Rng, n: int) -> void:
 						nav.terrain_type[z * n + x] = T_ROAD
 	# Oasis pools near the centre of desert maps (pure decoration, walkable).
 	if biome == "desert":
-		var cx := n / 2 + rng.randi_range(-6, 6)
-		var cz := n / 2 + rng.randi_range(-6, 6)
+		var cx := n / 2 + rng.rand_int(-6, 6)
+		var cz := n / 2 + rng.rand_int(-6, 6)
 		for dz in range(-3, 4):
 			for dx in range(-3, 4):
 				var c := Vector2i(cx + dx, cz + dz)
@@ -205,7 +205,7 @@ func _place_supplies(rng: Rng, n: int, count: int) -> void:
 		var guard := 0
 		while placed < 2 and guard < 300:
 			guard += 1
-			var c := Vector2i(s.x + rng.randi_range(-13, 13), s.y + rng.randi_range(-13, 13))
+			var c := Vector2i(s.x + rng.rand_int(-13, 13), s.y + rng.rand_int(-13, 13))
 			if not nav.in_bounds(c):
 				continue
 			if not nav.is_walkable(c):
@@ -225,7 +225,7 @@ func _place_supplies(rng: Rng, n: int, count: int) -> void:
 	while made < remaining and guard2 < 2000:
 		guard2 += 1
 		var spread := int(float(n) * 0.18)
-		var c2 := Vector2i(mid + rng.randi_range(-spread, spread), mid + rng.randi_range(-spread, spread))
+		var c2 := Vector2i(mid + rng.rand_int(-spread, spread), mid + rng.rand_int(-spread, spread))
 		if not nav.is_walkable(c2):
 			continue
 		if _too_close_to_supply(c2, 7.0):
@@ -248,21 +248,21 @@ func _scatter_decor(rng: Rng, n: int) -> void:
 	var tree_count := int(float(n * n) * 0.012)
 	var rock_count := int(float(n * n) * 0.009)
 	for i in tree_count:
-		var c := Vector2i(rng.randi_range(3, n - 4), rng.randi_range(3, n - 4))
+		var c := Vector2i(rng.rand_int(3, n - 4), rng.rand_int(3, n - 4))
 		if nav.is_walkable(c):
 			continue
 		if _near_start(c, 10.0):
 			continue
 		var p := nav.cell_to_world(c)
-		p.x += rng.randf_range(-1.6, 1.6)
-		p.z += rng.randf_range(-1.6, 1.6)
-		deco_trees.append({"pos": p, "scale": rng.randf_range(0.7, 1.5), "kind": rng.randi_range(0, 2)})
+		p.x += rng.rand_float(-1.6, 1.6)
+		p.z += rng.rand_float(-1.6, 1.6)
+		deco_trees.append({"pos": p, "scale": rng.rand_float(0.7, 1.5), "kind": rng.rand_int(0, 2)})
 	for i in rock_count:
-		var c2 := Vector2i(rng.randi_range(2, n - 3), rng.randi_range(2, n - 3))
+		var c2 := Vector2i(rng.rand_int(2, n - 3), rng.rand_int(2, n - 3))
 		var p2 := nav.cell_to_world(c2)
-		p2.x += rng.randf_range(-2.0, 2.0)
-		p2.z += rng.randf_range(-2.0, 2.0)
-		deco_rocks.append({"pos": p2, "scale": rng.randf_range(0.5, 2.4), "yaw": rng.randf_range(0.0, TAU)})
+		p2.x += rng.rand_float(-2.0, 2.0)
+		p2.z += rng.rand_float(-2.0, 2.0)
+		deco_rocks.append({"pos": p2, "scale": rng.rand_float(0.5, 2.4), "yaw": rng.rand_float(0.0, TAU)})
 
 
 func _near_start(c: Vector2i, dist: float) -> bool:

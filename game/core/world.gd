@@ -158,7 +158,7 @@ func setup(p_map: String, p_seed: int, p_difficulty: String, total_players: int,
 	ai_controllers.clear()
 	for i in players.size():
 		if players[i]["ai"]:
-			ai_controllers.append({"player": i, "think_timer": 2.0 + rng.randf() * 2.0})
+			ai_controllers.append({"player": i, "think_timer": 2.0 + rng.next_float() * 2.0})
 	_recompute_power()
 	fog_refresh(0)
 	_push_event({"type": "match_start", "map": map_id})
@@ -187,7 +187,7 @@ func _spawn_start_base(p: Dictionary) -> void:
 	for b in int(GameData.FACTIONS[faction].get("free_builders", 1)):
 		_spawn_unit(p["index"], GameData.FACTIONS[faction]["builder"], _spawn_point_near(cc, 4.0 + float(b)))
 	for uid in GameData.FACTIONS[faction].get("free_units", []):
-		_spawn_unit(p["index"], String(uid), _spawn_point_near(cc, 6.5 + rng.randf() * 2.0))
+		_spawn_unit(p["index"], String(uid), _spawn_point_near(cc, 6.5 + rng.next_float() * 2.0))
 
 
 func _command_center_id(faction: String) -> String:
@@ -210,7 +210,7 @@ func _harvester_id(faction: String) -> String:
 
 func _spawn_point_near(b: Dictionary, radius: float) -> Vector3:
 	var p: Vector3 = b["pos"]
-	var angle := rng.randf() * TAU
+	var angle := rng.next_float() * TAU
 	for attempt in 12:
 		var a := angle + float(attempt) * 0.7
 		var candidate := Vector3(p.x + sin(a) * radius, 0.0, p.z + cos(a) * radius)
@@ -302,7 +302,7 @@ func _spawn_unit(owner: int, uid: String, pos: Vector3) -> Dictionary:
 		"name": def.get("name", uid),
 		"kind": def.get("kind", "infantry"),
 		"pos": Vector3(pos.x, y, pos.z),
-		"yaw": rng.randf() * TAU,
+		"yaw": rng.next_float() * TAU,
 		"hp": hp,
 		"max_hp": hp,
 		"armor": def.get("armor", "infantry"),
@@ -324,18 +324,18 @@ func _spawn_unit(owner: int, uid: String, pos: Vector3) -> Dictionary:
 		"target": 0,          # enemy unit or building handle
 		"target_kind": "",    # "unit" | "building"
 		"cooldown": 0.0,
-		"turret_yaw": rng.randf() * TAU,
+		"turret_yaw": rng.next_float() * TAU,
 		"veteran": 0,
 		"experience": 0.0,
 		"guard_pos": Vector3(pos.x, y, pos.z),
-		"guard_yaw": rng.randf() * TAU,
+		"guard_yaw": rng.next_float() * TAU,
 		"harvest_state": "idle",   # idle -> to_field -> harvesting -> to_base -> unloading
 		"harvest_load": 0,
 		"harvest_timer": 0.0,
 		"home_building": 0,
 		"build_target": 0,
 		"build_timer": 0.0,
-		"retarget_timer": rng.randf() * 0.4,
+		"retarget_timer": rng.next_float() * 0.4,
 		"patrol_target": Vector3.ZERO,
 		"moving": false,
 		"stuck_timer": 0.0,
@@ -1156,7 +1156,7 @@ func _do_harvest(u: Dictionary, dt: float) -> void:
 		var d := Vector2(u["pos"].x - field_pos.x, u["pos"].z - field_pos.z).length()
 		if d <= SUPPLY_FIELD_RADIUS:
 			u["harvest_state"] = "harvesting"
-			u["harvest_timer"] = 2.0 + rng.randf() * 0.8
+			u["harvest_timer"] = 2.0 + rng.next_float() * 0.8
 			u["harvest_load"] = 0
 			u["path"] = PackedVector3Array()
 			return
@@ -1253,7 +1253,7 @@ func _auto_engage(u: Dictionary, dt: float) -> void:
 			return
 	if u["retarget_timer"] > 0.0:
 		return
-	u["retarget_timer"] = 0.35 + rng.randf() * 0.25
+	u["retarget_timer"] = 0.35 + rng.next_float() * 0.25
 	var upos4: Vector3 = u["pos"]
 	var found: Dictionary = _acquire_target(upos4, unit_range(u) + 2.0, String(u["weapon"].get("class", "small_arms")), 0.0, false, int(u["owner"]))
 	if found["object"] != null:
@@ -1762,7 +1762,7 @@ func _update_ai(dt: float) -> void:
 		c["think_timer"] = float(c["think_timer"]) - dt * float(GameData.DIFFICULTY[difficulty]["income"]) 
 		if float(c["think_timer"]) > 0.0:
 			continue
-		c["think_timer"] = 1.6 + rng.randf() * 0.9
+		c["think_timer"] = 1.6 + rng.next_float() * 0.9
 		_ai_think(idx)
 
 
@@ -1827,7 +1827,7 @@ func _ai_think(idx: int) -> void:
 	# 4. Military: attack when the army is big enough.
 	if float(time) >= float(p["ai_attack_time"]) and army.size() >= _ai_min_army(faction):
 		_ai_launch_attack(idx, army)
-		p["ai_attack_time"] = float(time) + float(p["ai_attack_interval"]) * rng.randf_range(0.8, 1.25)
+		p["ai_attack_time"] = float(time) + float(p["ai_attack_interval"]) * rng.rand_float(0.8, 1.25)
 		p["attack_wave"] = int(p["attack_wave"]) + 1
 	# 5. Defence: react to attacks on the base.
 	if float(p["alert_time"]) > 0.0 and float(time) - float(p["alert_time"]) < 10.0:
@@ -1955,8 +1955,8 @@ func _ai_find_build_cell(idx: int, bid: String) -> Vector2i:
 	var best_score := -1e9
 	var rng_tries := 120
 	for i in rng_tries:
-		var radius := rng.randi_range(3, 12)
-		var angle := rng.randf() * TAU
+		var radius := rng.rand_int(3, 12)
+		var angle := rng.next_float() * TAU
 		var c := base_cell + Vector2i(int(cos(angle) * float(radius)), int(sin(angle) * float(radius)))
 		var check := can_place_building(idx, bid, c)
 		if not check["ok"]:

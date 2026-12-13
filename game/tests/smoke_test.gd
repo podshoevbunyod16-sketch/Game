@@ -85,18 +85,18 @@ func _test_terrain() -> void:
 		check(ok, "start %s is buildable" % str(s))
 	# Determinism: same seed, same heights.
 	# Sampled values, printed so the RNG itself can be checked against python.
-	info("rng sample: %d %d %d" % [Rng.new(9031).randi_range(0, 99), Rng.new(9031).randi_range(0, 99), Rng.new(9031).randf_range(0.0, 1.0)])
+	info("rng sample: %d %d %d" % [Rng.new(9031).rand_int(0, 99), Rng.new(9031).rand_int(0, 99), Rng.new(9031).rand_float(0.0, 1.0)])
 	var rq: RefCounted = Rng.new(9031)
-	info("rng stream: %d %d %d" % [rq.randi_range(0, 99999), rq.randi_range(0, 99999), rq.randi_range(0, 99999)])
+	info("rng stream: %d %d %d" % [rq.rand_int(0, 99999), rq.rand_int(0, 99999), rq.rand_int(0, 99999)])
 	# Cross-map leak probe: generate a *different* map in between. If outputs
 	# still differ, some generator state is global (static / engine cache).
 	var tx := TerrainGen.new()
 	tx.generate("canyon", 9031)
 	var shared := Rng.new(9031)
-	info("shared stream before: %d" % shared.randi_range(0, 99999))
+	info("shared stream before: %d" % shared.rand_int(0, 99999))
 	shared = Rng.new(9031)
 	tx.generate("dunes", 9031, shared)
-	info("shared stream after:  %d" % shared.randi_range(0, 99999))
+	info("shared stream after:  %d" % shared.rand_int(0, 99999))
 	var t2 := TerrainGen.new()
 	t2.generate("dunes", 9031)
 	var same := true
