@@ -173,7 +173,7 @@ func find_path(from: Vector3, to: Vector3, allow_partial: bool = true) -> Packed
 			return out
 
 	_query += 1
-	var q := _query
+	var q: int = _query
 	var start_i := idx(start)
 	var goal_i := idx(goal)
 	_heap.clear()
@@ -184,12 +184,12 @@ func find_path(from: Vector3, to: Vector3, allow_partial: bool = true) -> Packed
 	_closed[start_i] = 0
 	_heap.push_back(start_i)
 	var found := false
-	var best_i := start_i
+	var best_i: int = start_i
 	var best_h := _heuristic(start, goal)
 	var expanded := 0
 	var limit := 9000
 	while not _heap.is_empty():
-		var current := _heap_pop()
+		var current: int = _heap_pop()
 		if current == goal_i:
 			found = true
 			break
@@ -203,8 +203,8 @@ func find_path(from: Vector3, to: Vector3, allow_partial: bool = true) -> Packed
 		if hcur < best_h:
 			best_h = hcur
 			best_i = current
-		var cx := current % size
-		var cy := current / size
+		var cx: int = current % size
+		var cy: int = current / size
 		for dir_i in 8:
 			var dx := 0
 			var dy := 0
@@ -229,7 +229,7 @@ func find_path(from: Vector3, to: Vector3, allow_partial: bool = true) -> Packed
 			var ny := cy + dy
 			if nx < 0 or ny < 0 or nx >= size or ny >= size:
 				continue
-			var ni := ny * size + nx
+			var ni: int = ny * size + nx
 			if not is_walkable(Vector2i(nx, ny)):
 				continue
 			# Do not cut corners through blocked cells.
@@ -238,8 +238,8 @@ func find_path(from: Vector3, to: Vector3, allow_partial: bool = true) -> Packed
 					continue
 			if _closed[ni] == q:
 				continue
-			var step := SQRT2 if (dx != 0 and dy != 0) else 1.0
-			var ng := _g[current] + step
+			var step: float = SQRT2 if (dx != 0 and dy != 0) else 1.0
+			var ng: float = _g[current] + step
 			if _stamp[ni] != q:
 				_stamp[ni] = q
 				_g[ni] = ng
@@ -260,31 +260,38 @@ func find_path(from: Vector3, to: Vector3, allow_partial: bool = true) -> Packed
 		goal_i = best_i
 	# Reconstruct cell path.
 	var cells: Array[Vector2i] = []
-	var walk_i := goal_i
+	var walk_i: int = goal_i
 	var guard := 0
 	while walk_i != -1 and guard < 20000:
 		cells.append(Vector2i(walk_i % size, walk_i / size))
 		if walk_i == start_i:
 			break
-		walk_i = _parent[walk_i]
+		walk_i = int(_parent[walk_i])
 		guard += 1
 	cells.reverse()
-	# String-pull: keep only points where the straight line turns.
+	# String-pull: keep only points where the straight line turns. The goal is
+	# always appended last (paths always have >= 2 waypoints when they exist).
 	var points: Array[Vector3] = []
 	points.append(cell_to_world(start))
-	var i := 0
+	var anchor_cell: Vector2i = cells[0]
+	var i: int = 0
 	while i < cells.size() - 1:
-		var anchor := i
-		var probe := cells.size() - 1
-		while probe > anchor + 1:
-			if _line_clear(cells[anchor], cells[probe]):
+		var probe: int = cells.size() - 1
+		while probe > i + 1:
+			if _line_clear(cells[i], cells[probe]):
 				break
 			probe -= 1
 		points.append(cell_to_world(cells[probe]))
+		anchor_cell = cells[probe]
 		i = probe
-	# Replace final point with exact request position when it is reachable.
+	if points.size() == 1 and cells.size() > 1:
+		points.append(cell_to_world(cells[cells.size() - 1]))
+	# Replace final point with the exact request position when it is reachable.
 	if found and is_walkable(world_to_cell(to)):
 		points[points.size() - 1] = Vector3(to.x, height_at(to.x, to.z), to.z)
+	# Defensive: a valid search must yield at least a start and an end point.
+	if points.size() < 2:
+		points.append(cell_to_world(goal))
 	for p in points:
 		var pp := Vector3(p.x, height_at(p.x, p.z), p.z)
 		if out.is_empty() or out[out.size() - 1].distance_to(pp) > 0.35:

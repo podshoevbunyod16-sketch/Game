@@ -13,7 +13,7 @@ func _init(seed_value: int = 12345) -> void:
 
 
 func next_uint() -> int:
-	var x := _state
+	var x: int = _state
 	x ^= (x << 13) & 0xFFFFFFFF
 	x ^= x >> 17
 	x ^= (x << 5) & 0xFFFFFFFF
@@ -75,7 +75,7 @@ func value_noise_2d(x: float, y: float, freq: float, seed_offset: int) -> float:
 
 
 func _hash01(ix: int, iy: int, seed_offset: int) -> float:
-	var h := (ix * 374761393 + iy * 668265263 + seed_offset * 2246822519) & 0xFFFFFFFF
+	var h: int = (ix * 374761393 + iy * 668265263 + seed_offset * 2246822519) & 0xFFFFFFFF
 	h = (h ^ (h >> 13)) & 0xFFFFFFFF
 	h = (h * 1274126177) & 0xFFFFFFFF
 	h = (h ^ (h >> 16)) & 0xFFFFFFFF

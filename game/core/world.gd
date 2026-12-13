@@ -253,7 +253,7 @@ func _create_building(owner: int, bid: String, cell: Vector2i, instant: bool) ->
 		"radar": bool(def.get("radar", false)),
 		"armor": "building",
 		"radius": GameData.building_radius(bid),
-		"weapon": def.get("weapon", {}).duplicate(true),
+		"weapon": _weapon_copy(def.get("weapon", {})),
 		"cooldown": 0.0,
 		"turret_yaw": 0.0,
 		"target": 0,
@@ -309,7 +309,7 @@ func _spawn_unit(owner: int, uid: String, pos: Vector3) -> Dictionary:
 		"speed": float(def.get("speed", 4.0)),
 		"radius": float(def.get("radius", 0.6)),
 		"sight": float(def.get("sight", 16.0)),
-		"weapon": def.get("weapon", {}),   # shared static dict, read only
+		"weapon": _weapon_copy(def.get("weapon", {})),
 		"air": is_air,
 		"altitude": float(def.get("altitude", 0.0)),
 		"tractor": bool(def.get("tractor", false)),
@@ -355,6 +355,16 @@ func _spawn_unit(owner: int, uid: String, pos: Vector3) -> Dictionary:
 	pl["units_built"] = int(pl["units_built"]) + 1
 	_push_event({"type": "unit_spawned", "handle": handle, "owner": owner, "id": uid})
 	return u
+
+
+func _weapon_copy(src) -> Dictionary:
+	# Static weapon definitions live in GameData; instantiate a typed copy per
+	# unit/structure so the interface never sees a raw Variant lookup.
+	var out: Dictionary = {}
+	if src == null or not (src is Dictionary):
+		return out
+	out = (src as Dictionary).duplicate(true)
+	return out
 
 
 func _squad_hp_array(count: int, hp: float) -> Array:
