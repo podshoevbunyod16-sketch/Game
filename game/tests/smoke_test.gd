@@ -93,7 +93,10 @@ func _test_terrain() -> void:
 	var tx := TerrainGen.new()
 	tx.generate("canyon", 9031)
 	var shared := Rng.new(9031)
+	info("shared stream before: %d" % shared.randi_range(0, 99999))
+	shared = Rng.new(9031)
 	tx.generate("dunes", 9031, shared)
+	info("shared stream after:  %d" % shared.randi_range(0, 99999))
 	var t2 := TerrainGen.new()
 	t2.generate("dunes", 9031)
 	var same := true
