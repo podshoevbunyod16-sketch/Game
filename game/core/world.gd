@@ -180,6 +180,11 @@ func _spawn_start_base(p: Dictionary) -> void:
 	if cc.is_empty():
 		return
 	p["command_center"] = cc["handle"]
+	# Every start base opens with a Supply Center: the harvester needs a dock to
+	# deliver to, exactly like C&C. Without it the opening economy is dead.
+	var sc_cell := _find_footprint_near(cc, Vector2i(3, 3), 9)
+	if sc_cell != Vector2i(-1, -1):
+		_create_building(p["index"], _supply_center_id(faction), sc_cell, true)
 	# Two supply fields already exist near every start; give the player one
 	# harvester and the faction's free army so a match starts alive.
 	var harv_id := _harvester_id(faction)
@@ -197,6 +202,37 @@ func _command_center_id(faction: String) -> String:
 		"gla":
 			return "command_center_gla"
 	return "command_center"
+
+
+func _supply_center_id(faction: String) -> String:
+	match faction:
+		"china":
+			return "supply_center_china"
+		"gla":
+			return "supply_center_gla"
+	return "supply_center"
+
+
+func _find_footprint_near(around: Dictionary, fp: Vector2i, radius: int) -> Vector2i:
+	var origin: Vector2i = around["cell"]
+	for r in range(1, radius + 1):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if absi(dx) != r and absi(dz) != r:
+					continue
+				var c := Vector2i(origin.x + dx, origin.y + dz)
+				if _is_footprint_free(c, fp):
+					return c
+	return Vector2i(-1, -1)
+
+
+func _is_footprint_free(origin: Vector2i, fp: Vector2i) -> bool:
+	for dz in fp.y:
+		for dx in fp.x:
+			var c := Vector2i(origin.x + dx, origin.y + dz)
+			if not nav.in_bounds(c) or not nav.is_walkable(c) or nav.blocked[nav.idx(c)] == 1:
+				return false
+	return true
 
 
 func _harvester_id(faction: String) -> String:
