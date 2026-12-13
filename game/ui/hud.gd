@@ -84,6 +84,7 @@ var _fps_accum := 0.0
 var _fps_frames := 0
 var _minimap_dirty := 0.0
 var _build_menu_open := false
+var _scale_guard := false
 
 
 func setup(p_world, player: int, p_view) -> void:
@@ -351,6 +352,7 @@ func is_menu_open() -> bool:
 # LAYOUT
 # ===========================================================================
 func _on_resize() -> void:
+	_adapt_content_scale()
 	_screen_size = get_viewport_rect().size
 	_portrait = _screen_size.y > _screen_size.x
 	_compact = _screen_size.x < 900.0
@@ -368,6 +370,27 @@ func _on_resize() -> void:
 	_minimap.custom_minimum_size = _minimap_size
 	_minimap_panel.custom_minimum_size = Vector2(_minimap_size.x + 16, 0)
 	_layout()
+
+
+# The project renders at a 1280x720 base with `canvas_items` stretch, so on a
+# portrait phone the whole HUD is squashed to ~56% and the text becomes
+# unreadable. Flip the content-scale base to portrait when the window is
+# taller than it is wide, and lay the HUD out in that space instead.
+func _adapt_content_scale() -> void:
+	if _scale_guard:
+		return
+	var win := get_window()
+	if win == null:
+		return
+	var real := win.size
+	var want := Vector2i(1280, 720)
+	if real.y > real.x:
+		want = Vector2i(720, 1280)
+	if win.content_scale_size == want:
+		return
+	_scale_guard = true
+	win.content_scale_size = want
+	_scale_guard = false
 
 
 func _layout() -> void:
