@@ -252,6 +252,10 @@ func _test_economy_and_construction() -> void:
 				if int(uu["owner"]) == 0:
 					dbg_units.append(String(uu["id"]))
 			info("DBG player0 units: %s" % ", ".join(dbg_units))
+			var dbg_all: Array = []
+			for bb in w.buildings.values():
+				dbg_all.append("%s#%d(o%d,%s)" % [bb["id"], int(bb["handle"]), int(bb["owner"]), "C" if bb["complete"] else "B"])
+			info("DBG all structures: %s" % ", ".join(dbg_all))
 			check(w.player_unit_count(0) > units_before, "infantry produced")
 
 
