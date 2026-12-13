@@ -209,7 +209,7 @@ func _harvester_id(faction: String) -> String:
 
 
 func _spawn_point_near(b: Dictionary, radius: float) -> Vector3:
-	var p := b["pos"] as Vector3
+	var p: Vector3 = b["pos"]
 	var angle := rng.randf() * TAU
 	for attempt in 12:
 		var a := angle + float(attempt) * 0.7
@@ -351,7 +351,7 @@ func _spawn_unit(owner: int, uid: String, pos: Vector3) -> Dictionary:
 		"spawn_time": time,
 	}
 	units[handle] = u
-	var pl := players[owner]
+	var pl: Dictionary = players[owner]
 	pl["units_built"] = int(pl["units_built"]) + 1
 	_push_event({"type": "unit_spawned", "handle": handle, "owner": owner, "id": uid})
 	return u
@@ -524,7 +524,7 @@ func issue_build(handle: int, bid: String) -> bool:
 	if not can_produce_building(u["owner"], bid):
 		return false
 	var cost := int(def.get("cost", 0))
-	var pl := players[u["owner"]]
+	var pl: Dictionary = players[u["owner"]]
 	if int(pl["credits"]) < cost:
 		_push_event({"type": "alert", "owner": u["owner"], "text": "Insufficient funds"})
 		return false
@@ -623,7 +623,7 @@ func place_building(owner: int, builder_handle: int, bid: String, cell: Vector2i
 		_push_event({"type": "alert", "owner": owner, "text": "Cannot build here"})
 		return {}
 	var cost := int(def.get("cost", 0))
-	var pl := players[owner]
+	var pl: Dictionary = players[owner]
 	if int(pl["credits"]) < cost:
 		_push_event({"type": "alert", "owner": owner, "text": "Insufficient funds"})
 		return {}

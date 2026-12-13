@@ -165,7 +165,7 @@ func _build_setup_panel() -> Control:
 		b.focus_mode = Control.FOCUS_NONE
 		b.toggle_mode = true
 		b.add_theme_color_override("font_color", GameData.FACTIONS[fid2]["primary_color"])
-		var efid := fid2
+		var efid: String = fid2
 		b.pressed.connect(func() -> void:
 			_setup["opponent"] = efid
 			_refresh_setup_buttons())
@@ -188,7 +188,7 @@ func _build_setup_panel() -> Control:
 		b2.custom_minimum_size = Vector2(88, 40)
 		b2.focus_mode = Control.FOCUS_NONE
 		b2.toggle_mode = true
-		var dd := did
+		var dd: String = did
 		b2.pressed.connect(func() -> void:
 			_setup["difficulty"] = dd
 			_refresh_setup_buttons())
@@ -206,7 +206,7 @@ func _build_setup_panel() -> Control:
 		b3.custom_minimum_size = Vector2(132, 40)
 		b3.focus_mode = Control.FOCUS_NONE
 		b3.toggle_mode = true
-		var mm := mid
+		var mm: String = mid
 		b3.pressed.connect(func() -> void:
 			_setup["map"] = mm
 			_refresh_setup_buttons())
@@ -223,7 +223,7 @@ func _build_setup_panel() -> Control:
 		b4.custom_minimum_size = Vector2(96, 40)
 		b4.focus_mode = Control.FOCUS_NONE
 		b4.toggle_mode = true
-		var cv := c
+		var cv: int = c
 		b4.pressed.connect(func() -> void:
 			_setup["starting_credits"] = cv
 			_refresh_setup_buttons())

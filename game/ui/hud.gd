@@ -770,7 +770,7 @@ func _build_production_row(options: Array, b: Dictionary) -> void:
 		b2.disabled = not can
 		if not can:
 			b2.modulate = Color(1, 1, 1, 0.55)
-		var uid := String(opt["id"])
+		var uid: String = String(opt["id"])
 		var handle := int(b["handle"])
 		b2.pressed.connect(func() -> void: request_queue.emit(handle, uid))
 		row.add_child(b2)
@@ -828,7 +828,7 @@ func _build_construction_menu(builder_handle: int) -> void:
 			btn.modulate = Color(0.55, 0.6, 0.62, 0.6)
 		elif not affordable:
 			btn.modulate = Color(1.0, 0.85, 0.6, 0.85)
-		var bid := String(entry["id"])
+		var bid: String = String(entry["id"])
 		btn.pressed.connect(func() -> void: request_build_place.emit(bid))
 		grid.add_child(btn)
 	_context_box.add_child(grid)
@@ -851,7 +851,7 @@ func _build_base_context(cc: Dictionary) -> void:
 		for opt in options:
 			var b2 := _make_command_button(String(opt["name"]), String(opt["icon"]), Vector2(84, 72), "Build %s ($%d)" % [String(opt["name"]), int(opt["cost"])])
 			b2.disabled = int(world.players[my_player]["credits"]) < int(opt["cost"])
-			var uid := String(opt["id"])
+			var uid: String = String(opt["id"])
 			var handle := int(cc["handle"])
 			b2.pressed.connect(func() -> void: request_queue.emit(handle, uid))
 			row2.add_child(b2)
@@ -936,7 +936,7 @@ func _update_queue_row() -> void:
 			show = true
 			var i := 0
 			for item in b2["producing"]:
-				var id := String(item["id"])
+				var id: String = String(item["id"])
 				var udef: Dictionary = GameData.UNITS.get(id, {})
 				var card := _make_command_button(String(udef.get("name", id)), String(udef.get("icon", "infantry")), Vector2(110, 46), "%s — tap to cancel" % String(udef.get("name", id)))
 				card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -947,7 +947,7 @@ func _update_queue_row() -> void:
 				progress.custom_minimum_size = Vector2(0, 6)
 				progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				card.add_child(progress)
-				var h2 := int(b2["handle"])
+				var h2: int = int(b2["handle"])
 				var idx := i
 				if i > 0:
 					card.pressed.connect(func() -> void: request_cancel_queue.emit(h2, idx))
