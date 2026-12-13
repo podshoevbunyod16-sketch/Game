@@ -221,18 +221,11 @@ func _find_footprint_near(around: Dictionary, fp: Vector2i, radius: int) -> Vect
 				if absi(dx) != r and absi(dz) != r:
 					continue
 				var c := Vector2i(origin.x + dx, origin.y + dz)
-				if _is_footprint_free(c, fp):
+				# _create_building re-centres a centre cell onto a footprint
+				# origin, so test exactly the cells it will claim.
+				if nav.area_walkable(nav.footprint_origin(c, fp), fp):
 					return c
 	return Vector2i(-1, -1)
-
-
-func _is_footprint_free(origin: Vector2i, fp: Vector2i) -> bool:
-	for dz in fp.y:
-		for dx in fp.x:
-			var c := Vector2i(origin.x + dx, origin.y + dz)
-			if not nav.in_bounds(c) or not nav.is_walkable(c) or nav.blocked[nav.idx(c)] == 1:
-				return false
-	return true
 
 
 func _harvester_id(faction: String) -> String:

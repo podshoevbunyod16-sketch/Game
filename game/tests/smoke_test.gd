@@ -192,6 +192,11 @@ func _test_economy_and_construction() -> void:
 	var credits_before := float(p["credits"])
 	var harv = harvesters[0]
 	var hd := int(harv["handle"])
+	var docks := 0
+	for b in w.buildings.values():
+		if int(b["owner"]) == 0:
+			docks += 1
+	info("DBG player0 buildings at start: %d" % docks)
 	w.issue_harvest([hd], Vector2i(-1, -1), 0)
 	for step in 6:
 		_tick_seconds(w, 12.0)
