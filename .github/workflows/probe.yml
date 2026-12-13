@@ -100,6 +100,10 @@ jobs:
             echo '```'
             grep -vE "^\[|reimport|loading_editor|update_scripts|DONE" /tmp/smoke.log 2>/dev/null | head -34 | cut -c1-280
             echo '```'
+            echo "_smoke failures + diagnostics:_"
+            echo '```'
+            grep -E "FAIL|HARV|waypoints|mismatch|atk|AI players|simulated" /tmp/smoke.log | head -40 | cut -c1-300
+            echo '```'
           } > /tmp/comment.md
           echo "comment body bytes: $(wc -c < /tmp/comment.md)"
           # Primary channel: sticky PR comment.
