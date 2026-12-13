@@ -554,8 +554,8 @@ func _build_fog() -> void:
 	_fog_material = ShaderMaterial.new()
 	_fog_material.shader = preload("res://game/view/fog.gdshader")
 	_fog_material.set_shader_parameter("fog_tex", _make_fog_texture())
-	_fog_material.set_shader_parameter("fog_color", Color(0.035, 0.045, 0.055, 0.94))
-	_fog_material.set_shader_parameter("edge_color", Color(0.12, 0.16, 0.19, 0.0))
+	_fog_material.set_shader_parameter("fog_color", Color(0.02, 0.028, 0.034, 0.93))
+	_fog_material.set_shader_parameter("edge_color", Color(0.04, 0.055, 0.065, 0.0))
 	_fog_overlay = MeshInstance3D.new()
 	_fog_overlay.mesh = m
 	_fog_overlay.material_override = _fog_material
