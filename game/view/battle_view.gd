@@ -1076,7 +1076,7 @@ func _add_fx_script(node: Node3D, cfg: Dictionary) -> void:
 
 
 func _update_fx(delta: float) -> void:
-	var keep: Array = []
+	var keep: Array[Dictionary] = []
 	for cfg in _fx_pool:
 		var node: Node3D = cfg["node"]
 		if not is_instance_valid(node):

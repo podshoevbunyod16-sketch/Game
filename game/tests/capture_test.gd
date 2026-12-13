@@ -78,6 +78,7 @@ func run() -> void:
 		session.world.queue_unit(int(factory["handle"]), "humvee_usa")
 	if barracks != null:
 		session.world.queue_unit(int(barracks["handle"]), "rifleman_usa")
+	if factory != null:
 		session._select_building(int(factory["handle"]))
 	await _wait(1.2)
 	await _shot("07_production_queue")
