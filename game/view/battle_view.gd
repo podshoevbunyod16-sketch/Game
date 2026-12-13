@@ -786,7 +786,7 @@ func _debug_report() -> void:
 		if not reported:
 			var owner := int(b["owner"])
 			var c: Color = _building_tint(world.players[owner]["color"], b, owner)
-			print("VIEWDBG tint=", c, " srgb=", c.is_srgb(), " player_color=", world.players[owner]["color"])
+			print("VIEWDBG tint=", c, " player_color=", world.players[owner]["color"])
 			print("VIEWDBG mat vertex_color_is_srgb=true use_as_albedo=true tonemap=ACES exp=0.92 sun=", _sun.light_energy if _sun else -1.0)
 			reported = true
 	for key in _building_types:
