@@ -51,9 +51,7 @@ func run() -> void:
 		await _shot("05_placement_preview")
 		session._on_place_confirm(screen)
 		await _wait(0.8)
-		var g2 = session.camera_rig.screen_to_ground(screen)
-		var c2: Vector2i = session.world.nav.world_to_cell(g2)
-		print("capture: cell=", c2, " check=", str(session.world.can_place_building(0, "power_plant", c2)))
+		print("capture: placement confirmed at ", screen)
 		var placed := false
 		for b in session.world.buildings.values():
 			if int(b["owner"]) == 0 and b["id"] == "power_plant":
@@ -129,27 +127,30 @@ func run() -> void:
 
 
 func _legal_screen_cell(session, bid: String) -> Vector2:
+	# Same path the player takes: a screen point becomes a cell. Sample screen
+	# points around the projection of the base and keep one whose *round trip*
+	# resolves to a buildable cell (projection error near tall ground is real).
 	var base: Vector3 = session.world.buildings[session.world.players[0]["command_center"]]["pos"]
 	var cam: Camera3D = session.camera_rig.camera
+	var rect := get_viewport().get_visible_rect()
+	var anchor: Vector2 = cam.unproject_position(base)
 	var best := Vector2(-1, -1)
 	var best_d := 1e20
-	var center := get_viewport().get_visible_rect().size * 0.5
-	for r in range(2, 12):
-		for dz in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				if absi(dx) != r and absi(dz) != r:
-					continue
-				var probe := base + Vector3(float(dx) * NavGrid.CELL, 0.0, float(dz) * NavGrid.CELL)
-				var cell: Vector2i = session.world.nav.world_to_cell(probe)
-				if not bool(session.world.can_place_building(0, bid, cell)["ok"]):
-					continue
-				var sp: Vector2 = cam.unproject_position(probe)
-				if not get_viewport().get_visible_rect().has_point(sp):
-					continue
-				var d := sp.distance_to(center)
-				if d < best_d:
-					best_d = d
-					best = sp
+	for gy in range(-4, 5):
+		for gx in range(-6, 7):
+			var sp := anchor + Vector2(float(gx) * 26.0, float(gy) * 26.0)
+			if not rect.has_point(sp):
+				continue
+			var g = session.camera_rig.screen_to_ground(sp)
+			if g == null:
+				continue
+			var cell: Vector2i = session.world.nav.world_to_cell(g)
+			if not bool(session.world.can_place_building(0, bid, cell)["ok"]):
+				continue
+			var d := sp.distance_to(anchor)
+			if d < best_d:
+				best_d = d
+				best = sp
 	return best
 
 
