@@ -51,6 +51,8 @@ func run() -> void:
 		await _shot("05_placement_preview")
 		session._on_place_confirm(screen)
 		await _wait(0.8)
+		print("capture: build_bid=", session._build_bid, " builder=", str(session._pick_builder() != null),
+			" ground=", str(session.camera_rig.screen_to_ground(screen)))
 		var placed := false
 		for b in session.world.buildings.values():
 			if int(b["owner"]) == 0 and b["id"] == "power_plant":
