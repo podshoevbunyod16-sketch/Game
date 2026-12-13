@@ -944,7 +944,9 @@ func _complete_production(b: Dictionary, item: Dictionary) -> void:
 	var spawn := _spawn_point_near(b, b["radius"] + 2.4)
 	var u := _spawn_unit(owner, uid, spawn)
 	if u.is_empty():
+		print("DBG complete_production: spawn failed uid=", uid, " spawn=", spawn, " known=", GameData.UNITS.has(uid))
 		return
+	print("DBG complete_production: spawned ", uid, " handle=", u["handle"], " count=", _count_units(owner))
 	var rally: Vector3 = b["rally"]
 	u["order"] = ORD_MOVE if not u["air"] else ORD_MOVE
 	u["target_pos"] = rally
