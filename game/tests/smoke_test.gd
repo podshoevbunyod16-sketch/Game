@@ -237,6 +237,16 @@ func _test_economy_and_construction() -> void:
 			_tick_seconds(w, 12.0)
 			info("DBG infantry: count=%d before=%d available_now=%d total=%d" % [w.player_unit_count(0), units_before, w.available_unit_room(0), w.units.size()])
 			info("DBG queue left=%d credits=%.0f" % [barracks["producing"].size(), float(p["credits"])])
+			var dbg_docks: Array = []
+			for bb in w.buildings.values():
+				if int(bb["owner"]) == 0:
+					dbg_docks.append("%s:%s" % [bb["id"], "C" if bb["complete"] else "B"])
+			info("DBG player0 structures: %s" % ", ".join(dbg_docks))
+			var dbg_units: Array = []
+			for uu in w.units.values():
+				if int(uu["owner"]) == 0:
+					dbg_units.append(String(uu["id"]))
+			info("DBG player0 units: %s" % ", ".join(dbg_units))
 			check(w.player_unit_count(0) > units_before, "infantry produced")
 
 
