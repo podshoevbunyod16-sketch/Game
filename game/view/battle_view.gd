@@ -786,8 +786,8 @@ func _make_building_entry(bid: String, faction: String) -> Dictionary:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = false
+	mat.vertex_color_use_as_albedo = false
+	mat.albedo_color = Color(0.35, 0.35, 0.35)
 	mat.roughness = 0.9
 	mat.metallic = 0.05
 	mmi.material_override = mat
