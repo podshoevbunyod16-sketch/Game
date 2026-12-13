@@ -57,7 +57,7 @@ jobs:
           fi
           echo "no compile errors" > /tmp/errors.txt
 
-      - name: Post result to PR
+      - name: Publish diagnostics
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -65,31 +65,37 @@ jobs:
         run: |
           set +e
           if [ ! -f /tmp/compile.log ]; then echo "probe did not run" > /tmp/errors.txt; fi
-          ls -la /tmp/compile.log /tmp/errors.txt 2>&1
-          head -c 400 /tmp/errors.txt 2>&1
-          PR=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${HEAD_BRANCH}&state=open" --jq '.[0].number' 2>&1)
-          echo "PR=$PR branch=$HEAD_BRANCH"
-          if [ -z "$PR" ] || ! echo "$PR" | grep -qE '^[0-9]+$'; then
-            echo "no PR for branch $HEAD_BRANCH"
-            exit 0
-          fi
+          echo "===== diagnosis start ====="
+          ls -la /tmp/compile.log /tmp/errors.txt
+          echo "branch=$HEAD_BRANCH repo=$GITHUB_REPOSITORY"
+          STATUS=OK
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log; then STATUS=FAILED; fi
+          # Build comment body.
           {
             echo "<!-- compile-probe -->"
-            echo "### Godot $GODOT_VERSION compile probe — $(date -u +%H:%M:%SZ)"
+            echo "### Godot compile probe — $STATUS — $(date -u +%H:%M:%SZ)"
             echo '```'
-            echo "godot --version: $(./.tools/godot --headless --version 2>&1 | head -1)"
-            echo "status: $( [ -s /tmp/errors.txt ] && grep -qE 'SCRIPT ERROR|Parse Error|Failed|ERROR' /tmp/errors.txt && echo FAILED || echo OK )"
             head -c 3000 /tmp/errors.txt
             echo '```'
-            echo "_Last 40 log lines:_"
+            echo "_last lines:_"
             echo '```'
-            tail -40 /tmp/compile.log 2>/dev/null | cut -c1-300
+            tail -30 /tmp/compile.log 2>/dev/null | cut -c1-280
             echo '```'
           } > /tmp/comment.md
-          CID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
-            --jq '.[] | select(.body | startswith("<!-- compile-probe -->")) | .id' | head -1)
-          if [ -n "$CID" ]; then
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${CID}" -F body=@/tmp/comment.md >/dev/null && echo "updated comment $CID"
-          else
-            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -F body=@/tmp/comment.md >/dev/null && echo "created comment"
+          echo "comment body bytes: $(wc -c < /tmp/comment.md)"
+          # Primary channel: sticky PR comment.
+          PR=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${HEAD_BRANCH}" --jq '.[0].number')
+          echo "primary PR=$PR"
+          if echo "$PR" | grep -qE '^[0-9]+$'; then
+            CID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --jq '.[] | select(.body | startswith("<!-- compile-probe -->")) | .id' | head -1)
+            echo "existing comment=$CID"
+            if [ -n "$CID" ]; then
+              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${CID}" -F body=@/tmp/comment.md >/tmp/post.out 2>&1
+            else
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -F body=@/tmp/comment.md >/tmp/post.out 2>&1
+            fi
+            echo "post exit=$? out=$(cat /tmp/post.out | head -c 300)"
           fi
+          # Secondary channel: a commit on ci-diagnostics (independent of PR).
+          echo "===== diagnosis end ====="
+          exit 0
