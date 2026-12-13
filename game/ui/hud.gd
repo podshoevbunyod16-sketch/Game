@@ -64,7 +64,7 @@ var _context_scroll: ScrollContainer
 var _context_box: VBoxContainer
 var _queue_row: HBoxContainer
 var _queue_title: Label
-var _orders_row: HBoxContainer
+var _orders_row: HFlowContainer
 var _orders_scroll: ScrollContainer
 var _menu_panel: PanelContainer
 var _menu_visible := false
@@ -288,7 +288,9 @@ func _build_ui() -> void:
 	_orders_scroll.custom_minimum_size = Vector2(0, 0)
 	_orders_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	context_v.add_child(_orders_scroll)
-	_orders_row = HBoxContainer.new()
+	_orders_row = HFlowContainer.new()
+	_orders_row.add_theme_constant_override("h_separation", 4)
+	_orders_row.add_theme_constant_override("v_separation", 4)
 	_orders_row.add_theme_constant_override("separation", 4)
 	_orders_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_orders_scroll.add_child(_orders_row)
@@ -708,9 +710,12 @@ func _clear(node: Node) -> void:
 		c.queue_free()
 
 
-func _row() -> HBoxContainer:
-	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 6)
+func _row() -> HFlowContainer:
+	# HBoxContainer cannot wrap, so a wide row of order buttons used to run off
+	# the right edge of a phone in portrait. A flow container wraps instead.
+	var r := HFlowContainer.new()
+	r.add_theme_constant_override("h_separation", 6)
+	r.add_theme_constant_override("v_separation", 6)
 	return r
 
 
@@ -727,44 +732,28 @@ func _make_command_button(title: String, icon_key: String, size: Vector2, toolti
 	b.add_theme_stylebox_override("normal", Theme2.panel_stylebox(Color(0.09, 0.14, 0.16, 0.96), Color(0.25, 0.36, 0.4)))
 	b.add_theme_stylebox_override("hover", Theme2.panel_stylebox(Color(0.16, 0.24, 0.28, 1.0), Theme2.GOLD))
 	b.add_theme_stylebox_override("pressed", Theme2.panel_stylebox(Color(0.3, 0.24, 0.12, 1.0), Theme2.GOLD))
+	# One Button.text (icon above the caption via the theme's icon alignment)
+	# instead of a hand-anchored TextureRect+Label stack: the stack needed an
+	# explicit rect, and the 13-character cut was truncating every real name
+	# ("Construction Dozer" -> "Construction…"). Button.text measures itself, so
+	# the button widens to fit the label and nothing is clipped.
+	b.text = title
+	b.add_theme_font_size_override("font_size", 10)
+	b.add_theme_color_override("font_color", Theme2.TEXT_DIM)
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.expand_icon = false
 	if icon_key != "":
 		var ic := Icons.get_icon(icon_key)
-		var tex := TextureRect.new()
-		tex.texture = ic
-		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tex.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var icon_size := minf(size.x, size.y) * 0.44
-		tex.custom_minimum_size = Vector2(icon_size, icon_size)
-		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var stack := VBoxContainer.new()
-		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stack.alignment = BoxContainer.ALIGNMENT_CENTER
-		stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		stack.add_theme_constant_override("separation", 1)
-		stack.add_child(tex)
-		var lbl := Label.new()
-		var txt := title
-		if txt.length() > 13:
-			txt = txt.substr(0, 12) + "…"
-		lbl.text = txt
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 9)
-		lbl.clip_text = true
-		lbl.custom_minimum_size = Vector2(0, 11)
-		lbl.add_theme_color_override("font_color", Theme2.TEXT_DIM)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stack.add_child(lbl)
-		# Margin-style insets rather than a full-rect preset: anchoring a VBox to
-		# its Button parent before the button has a size left it at zero on some
-		# layouts, which made the whole deck look empty.
-		stack.set_anchors_preset(Control.PRESET_FULL_RECT)
-		stack.offset_left = 2.0
-		stack.offset_top = 2.0
-		stack.offset_right = -2.0
-		stack.offset_bottom = -2.0
-		b.add_child(stack)
-	else:
-		b.text = title
+		b.icon = ic
+		var icon_size := int(minf(size.x * 0.55, maxf(16.0, size.y - 22.0)))
+		b.add_theme_constant_override("icon_max_width", icon_size)
+	# Grow to fit the caption rather than truncating it. The explicit size passed
+	# in stays a floor so the deck keeps a consistent rhythm.
+	var fitted := b.get_theme_font("font").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		b.get_theme_font_size("font_size")).x + 14.0
+	b.custom_minimum_size = Vector2(maxf(size.x, fitted), size.y)
 	return b
 
 
