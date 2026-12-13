@@ -44,6 +44,13 @@ jobs:
       - name: Verify engine
         run: .tools/godot --headless --version
 
+      # Publish diagnostics in the workflow run NAME, which the API always
+      # exposes (artifacts and logs may be blocked on some networks).
+      - name: Report toolchain
+        run: |
+          echo "Godot: $(.tools/godot --headless --version 2>&1 | tr -d '\n')"
+          echo "Files: $(find . -name '*.gd' | wc -l) GDScript, $(find . -name '*.tscn' | wc -l) scenes"
+
       # Godot logs compile errors to stdout; echo anything serious into the
       # step annotation so failures are readable from the Actions API without
       # downloading artifacts.
@@ -53,9 +60,15 @@ jobs:
           .tools/godot --headless --path . --import > /tmp/import.log 2>&1 || true
           sed -n '1,400p' /tmp/import.log
           if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/import.log; then
+            MSG=$(grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/import.log | head -4 | tr '\n' '|' | tr -cd '[:alnum:] ._:/,-|[]()#')
+            echo "IMPORT-FAIL ${MSG:0:700}"
+            gh run edit $GITHUB_RUN_ID --name "IMPORT-FAIL ${MSG:0:700}" 2>/dev/null || \
+              gh api -X PATCH repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} -f name="IMPORT-FAIL ${MSG:0:700}" || true
             echo "::error::GDScript compile errors detected"
             exit 1
           fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Simulation smoke test (deterministic, no window)
         run: |
@@ -63,9 +76,13 @@ jobs:
           .tools/godot --headless --path . -- --test=smoke > /tmp/smoke.log 2>&1 || true
           grep -vE "^$" /tmp/smoke.log | tail -160
           if grep -qE "SCRIPT ERROR|Parse Error|^\s*FAIL" /tmp/smoke.log; then
+            MSG=$(grep -E "^\s*FAIL|SCRIPT ERROR|Parse Error" /tmp/smoke.log | head -4 | tr '\n' '|' | tr -cd '[:alnum:] ._:/,-|[]()#')
+            gh api -X PATCH repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} -f name="SMOKE-FAIL ${MSG:0:700}" || true
             echo "::error::simulation smoke test failed"
             exit 1
           fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install xvfb and GL libraries
         run: |
@@ -80,9 +97,13 @@ jobs:
             .tools/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --test=capture > /tmp/capture.log 2>&1 || true
           grep -vE "^$" /tmp/capture.log | tail -120
           if grep -qE "SCRIPT ERROR|Parse Error|^\s*FAIL" /tmp/capture.log; then
+            MSG=$(grep -E "^\s*FAIL|SCRIPT ERROR|Parse Error" /tmp/capture.log | head -4 | tr '\n' '|' | tr -cd '[:alnum:] ._:/,-|[]()#')
+            gh api -X PATCH repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} -f name="CAPTURE-FAIL ${MSG:0:700}" || true
             echo "::error::render capture failed"
             exit 1
           fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
