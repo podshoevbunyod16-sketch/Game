@@ -368,7 +368,6 @@ func _spawn_unit(owner: int, uid: String, pos: Vector3) -> Dictionary:
 		"build_target": 0,
 		"build_timer": 0.0,
 		"retarget_timer": rng.next_float() * 0.4,
-		"patrol_target": Vector3.ZERO,
 		"moving": false,
 		"stuck_timer": 0.0,
 		"last_pos": Vector3(pos.x, y, pos.z),
