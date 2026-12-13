@@ -383,7 +383,7 @@ func _test_orders_and_formations() -> void:
 		check(slots.size() == 6, "%s formation gives 6 slots" % form)
 		var uniq := {}
 		for sl in slots:
-			uniq["%s" % sl] = true
+			uniq["%.2f_%.2f" % [sl.x, sl.z]] = true
 			check(sl.distance_to(dest) < 22.0, "%s slot is near the destination" % form)
 		check(uniq.size() == 6, "%s formation slots are distinct" % form)
 	w.set_formation("wedge")
