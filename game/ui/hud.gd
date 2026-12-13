@@ -404,10 +404,13 @@ func _enforce_deck_size() -> void:
 
 
 func deploy_deck(w: float, h: float) -> void:
-	_deck_height = maxf(_deck_height, _deck.get_combined_minimum_size().y)
-	_deck.position = Vector2(0, h - _deck_height)
-	_deck.size = Vector2(w, _deck_height)
-	_deck_hbox.size = Vector2(w, _deck_height)
+	# Never ratchet _deck_height itself: it is the design hint, and a transiently
+	# tall context menu would permanently inflate the deck. Compute the needed
+	# height fresh instead.
+	var need := maxf(_deck_height, _deck.get_combined_minimum_size().y)
+	_deck.position = Vector2(0, h - need)
+	_deck.size = Vector2(w, need)
+	_deck_hbox.size = Vector2(w, need)
 	var minimap_w := _minimap_size.x + 18
 	if _portrait:
 		_minimap_panel.custom_minimum_size = Vector2(minimap_w, 0)
