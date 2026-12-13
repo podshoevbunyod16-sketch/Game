@@ -149,9 +149,11 @@ func _test_pathfinding() -> void:
 
 func _test_economy_and_construction() -> void:
 	print("-- economy + construction --")
-	# 1 player only: this suite tests the player's own base flow, and a live
-	# opponent would kill units mid-assertion.
-	var w := _mk_world(1, ["usa"])
+	# Two seats, but the second one is an inert dummy: this suite tests the
+	# player's own base flow, and a live opponent would kill units mid-assertion.
+	var w := _mk_world(2, ["usa", "china"])
+	w.players[1]["ai"] = false
+	w.ai_controllers.clear()
 	check(w.players.size() == 2, "two players")
 	var p: Dictionary = w.players[0]
 	check(int(p["credits"]) == 8000, "starting credits honoured")
