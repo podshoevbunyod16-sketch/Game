@@ -302,15 +302,21 @@ func _test_fog() -> void:
 	for i in 3:
 		w.fog_refresh(0)
 	check(w.is_visible_to(0, near), "fog: vision reveals nearby enemy positions")
-	# Vision radius scales with sight: a long-sight unit sees further.
-	var before := w.fog_state(0, cc["pos"] + Vector3(120, 0, 0))
-	var scout_cell: Vector3 = cc["pos"] + Vector3(100, 0, 0)
-	w.units[enemy["handle"]]["pos"] = scout_cell
-	w.units[enemy["handle"]]["sight"] = 60.0
-	for i in 3:
-		w.fog_refresh(0)
-	check(w.fog_state(0, scout_cell) == 2 or w.fog_state(0, cc["pos"] + Vector3(120, 0, 0)) == 2,
-		"fog: long sight reveals distant ground")
+	# Vision radius scales with sight: move one of OUR units out and its own
+	# sight radius must light up the ground around it.
+	var mine: Dictionary = {}
+	for u in w.units.values():
+		if int(u["owner"]) == 0 and not u["builder"]:
+			mine = u
+			break
+	if not mine.is_empty():
+		var far_cell: Vector3 = cc["pos"] + Vector3(110, 0, 0)
+		w.units[mine["handle"]]["pos"] = far_cell
+		w.units[mine["handle"]]["sight"] = 40.0
+		for i in 3:
+			w.fog_refresh(0)
+		check(w.fog_state(0, far_cell) == 2, "fog: our own scout reveals its surroundings")
+		check(w.fog_state(0, far_cell + Vector3(70, 0, 0)) != 2, "fog: vision has a limited radius")
 
 
 func _test_production_and_combat() -> void:
