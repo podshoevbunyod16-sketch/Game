@@ -360,7 +360,7 @@ func _heap_push(i: int) -> void:
 
 func _heap_pop() -> int:
 	var top := _heap[0]
-	var last := _heap.pop_back()
+	var last: int = _heap.pop_back()
 	if not _heap.is_empty():
 		_heap[0] = last
 		var parent := 0

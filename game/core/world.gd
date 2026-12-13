@@ -651,7 +651,7 @@ func cancel_build(handle: int) -> void:
 		return
 	var cost := int(b.get("build_cost", 0))
 	var refund := int(float(cost) * 0.75)
-	var pl := players[b["owner"]]
+	var pl: Dictionary = players[b["owner"]]
 	pl["credits"] = float(pl["credits"]) + float(refund)
 	var u = units.get(b["builder"], null)
 	if u != null:
@@ -765,7 +765,7 @@ func queue_unit(building_handle: int, uid: String) -> bool:
 		return false
 	if b["producing"].size() >= 5:
 		return false
-	var pl := players[b["owner"]]
+	var pl: Dictionary = players[b["owner"]]
 	var cost: int = found["cost"]
 	if int(pl["credits"]) < cost:
 		_push_event({"type": "alert", "owner": b["owner"], "text": "Insufficient funds"})
@@ -864,8 +864,8 @@ func _update_buildings(dt: float) -> void:
 			if b["repairing"] and b["hp"] < b["max_hp"]:
 				var repairer = units.get(b.get("repairer", 0), null)
 				if repairer != null and repairer["order"] == ORD_REPAIR:
-					var rate := b["max_hp"] * REPAIR_RATE
-					var cost_per_sec := b["max_hp"] * REPAIR_RATE * 0.08
+					var rate: float = float(b["max_hp"]) * REPAIR_RATE
+					var cost_per_sec: float = float(b["max_hp"]) * REPAIR_RATE * 0.08
 					if int(players[owner]["credits"]) > 0:
 						b["hp"] = minf(b["max_hp"], b["hp"] + rate * dt)
 						players[owner]["credits"] = maxf(0.0, float(players[owner]["credits"]) - cost_per_sec * dt)
@@ -933,7 +933,7 @@ func _update_building_weapon(b: Dictionary, dt: float) -> void:
 			elif not GameData.weapon_can_target(w, String(target["armor"])):
 				target = null
 	if target == null:
-		var found := _acquire_target(pos, range_m, String(w.get("class", "small_arms")), 2.5, true, own)
+		var found: Dictionary = _acquire_target(pos, range_m, String(w.get("class", "small_arms")), 2.5, true, own)
 		b["target"] = found["handle"]
 		b["target_kind"] = found["kind"]
 		target = found["object"]
@@ -1044,7 +1044,8 @@ func _do_attack_unit(u: Dictionary, dt: float) -> void:
 	var target = _lookup_target(int(u["target"]), String(u["target_kind"]))
 	if target == null:
 		# Target gone: look for another close enemy, else idle.
-		var found := _acquire_target(u["pos"], u["sight"], String(u["weapon"].get("class", "small_arms")), 0.0, false, int(u["owner"]))
+		var upos0: Vector3 = u["pos"]
+		var found: Dictionary = _acquire_target(upos0, float(u["sight"]), String(u["weapon"].get("class", "small_arms")), 0.0, false, int(u["owner"]))
 		if found["object"] == null:
 			u["target"] = 0
 			u["target_kind"] = ""
@@ -1090,7 +1091,8 @@ func _do_attack_unit(u: Dictionary, dt: float) -> void:
 	u["moving"] = false
 	if d < min_range and d > 0.1:
 		# Too close for artillery: back away slightly.
-		var away := u["pos"] + (u["pos"] - tpos).normalized() * 3.0
+		var upos1: Vector3 = u["pos"]
+		var away: Vector3 = upos1 + (upos1 - tpos).normalized() * 3.0
 		u["path"] = nav.find_path(u["pos"], away)
 		u["path_index"] = 0
 		_follow_path(u, dt)
@@ -1119,7 +1121,8 @@ func _do_harvest(u: Dictionary, dt: float) -> void:
 	var owner := int(u["owner"])
 	# Auto-assign the nearest supply center if no dock.
 	if u["home_building"] == 0 or not buildings.has(u["home_building"]):
-		var dock := _nearest_dock(owner, u["pos"])
+		var upos2: Vector3 = u["pos"]
+		var dock = _nearest_dock(owner, upos2)
 		if dock == null:
 			u["order"] = ORD_IDLE
 			return
@@ -1129,7 +1132,8 @@ func _do_harvest(u: Dictionary, dt: float) -> void:
 		u["harvest_state"] = "to_field"
 		state = "to_field"
 	if state == "to_field":
-		var field := _best_supply_field(u["pos"])
+		var upos3: Vector3 = u["pos"]
+		var field = _best_supply_field(upos3)
 		if field == null:
 			u["order"] = ORD_IDLE
 			return
@@ -1186,7 +1190,7 @@ func _do_build(u: Dictionary, dt: float) -> void:
 		return
 	var bp: Vector3 = b["pos"]
 	var d := Vector2(u["pos"].x - bp.x, u["pos"].z - bp.z).length()
-	var reach := b["radius"] + 3.0
+	var reach: float = float(b["radius"]) + 3.0
 	if d > reach:
 		u["build_repath"] = float(u.get("build_repath", 0.0)) - dt
 		if u["path"].is_empty() and float(u["build_repath"]) <= 0.0:
@@ -1235,7 +1239,8 @@ func _auto_engage(u: Dictionary, dt: float) -> void:
 	if u["retarget_timer"] > 0.0:
 		return
 	u["retarget_timer"] = 0.35 + rng.randf() * 0.25
-	var found := _acquire_target(u["pos"], unit_range(u) + 2.0, String(u["weapon"].get("class", "small_arms")), 0.0, false, int(u["owner"]))
+	var upos4: Vector3 = u["pos"]
+	var found: Dictionary = _acquire_target(upos4, unit_range(u) + 2.0, String(u["weapon"].get("class", "small_arms")), 0.0, false, int(u["owner"]))
 	if found["object"] != null:
 		u["target"] = found["handle"]
 		u["target_kind"] = found["kind"]
@@ -1269,7 +1274,8 @@ func _follow_path(u: Dictionary, dt: float, force_target: Variant = null) -> boo
 		dist = dir.length()
 	# Blocked by an enemy structure? Stop and let combat handle it.
 	if dir.length_squared() > 0.0001:
-		var probe := u["pos"] + Vector3(dir.x, 0, dir.y).normalized() * minf(dist, u["radius"] + 1.4)
+		var upos5: Vector3 = u["pos"]
+		var probe: Vector3 = upos5 + Vector3(dir.x, 0, dir.y).normalized() * minf(dist, float(u["radius"]) + 1.4)
 		var pc := nav.world_to_cell(probe)
 		if nav.in_bounds(pc) and nav.blocked[nav.idx(pc)] == 1 and not u["air"]:
 			var blocker_handle := nav.occupied_by[nav.idx(pc)]
@@ -1515,8 +1521,9 @@ func _update_projectiles(dt: float) -> void:
 			aim = target["pos"]
 			aim.y += 0.6
 			pr["target_pos"] = aim
-		var to := aim - pr["pos"]
-		var d := to.length()
+		var ppos: Vector3 = pr["pos"]
+		var to: Vector3 = aim - ppos
+		var d: float = to.length()
 		var step := float(pr["speed"]) * dtc
 		pr["life"] = float(pr["life"]) - dt
 		if d <= step or float(pr["life"]) <= 0.0:
@@ -1812,7 +1819,7 @@ func _ai_think(idx: int) -> void:
 	# 6. Repair damaged buildings with a spare builder.
 	for b in my_buildings:
 		if b["complete"] and float(b["hp"]) < float(b["max_hp"]) * 0.6:
-			var idle := _idle_builder(builders)
+			var idle = _idle_builder(builders)
 			if idle != null:
 				issue_repair([idle["handle"]], b["handle"])
 				break

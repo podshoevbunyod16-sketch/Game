@@ -472,7 +472,7 @@ func _update_top(delta: float) -> void:
 	if my_player >= world.players.size():
 		return
 	var p: Dictionary = world.players[my_player]
-	_credits_label.text = "$ %d" % int(p["credits"])
+	_credits_label.text = "%d CR" % int(p["credits"])
 	_income_label.text = "+%d / MIN" % int(p["income_rate"])
 	_pop_label.text = "UNITS %d/%d" % [world.player_unit_count(my_player), world.unit_limit]
 	var ratio := float(p["power_ratio"])

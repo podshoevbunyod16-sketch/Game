@@ -3,13 +3,13 @@ extends RefCounted
 ## across platforms and engine versions (unlike RandomNumberGenerator, whose
 ## algorithm may change between engine releases).
 
-var _state: int = 0x9E3779B9
+var _state: int = 2654435769  # 0x9E3779B9; positive literal for typed int
 
 
 func _init(seed_value: int = 12345) -> void:
 	_state = seed_value & 0xFFFFFFFF
 	if _state == 0:
-		_state = 0x9E3779B9
+		_state = 2654435769
 
 
 func next_uint() -> int:
