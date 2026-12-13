@@ -396,13 +396,15 @@ func _enforce_deck_size() -> void:
 	var h := _screen_size.y
 	if w <= 0.0 or h <= 0.0:
 		return
-	if not is_equal_approx(_deck.size.y, _deck_height) or not is_equal_approx(_deck.size.x, w):
-		_deck.position = Vector2(0, h - _deck_height)
-		_deck.size = Vector2(w, _deck_height)
-		_deck_hbox.size = Vector2(w, _deck_height)
+	var need := maxf(_deck_height, _deck.get_combined_minimum_size().y)
+	if not is_equal_approx(_deck.size.y, need) or not is_equal_approx(_deck.size.x, w):
+		_deck.position = Vector2(0, h - need)
+		_deck.size = Vector2(w, need)
+		_deck_hbox.size = Vector2(w, need)
 
 
 func deploy_deck(w: float, h: float) -> void:
+	_deck_height = maxf(_deck_height, _deck.get_combined_minimum_size().y)
 	_deck.position = Vector2(0, h - _deck_height)
 	_deck.size = Vector2(w, _deck_height)
 	_deck_hbox.size = Vector2(w, _deck_height)
@@ -415,12 +417,14 @@ func deploy_deck(w: float, h: float) -> void:
 
 
 func deck_top() -> float:
-	return _screen_size.y - _deck_height
+	# Trust the live rect: the deck may have been grown past _deck_height to fit
+	# its minimum, and callers need the real edge, not the hint.
+	return _deck.position.y if _deck != null and _deck.size.y > 0.0 else _screen_size.y - _deck_height
 
 
 func board_rect() -> Rect2:
 	# The area of the screen not covered by the chrome.
-	return Rect2(0, 56, _screen_size.x, _screen_size.y - _deck_height - 56)
+	return Rect2(0, 56, _screen_size.x, maxf(80.0, deck_top() - 56.0))
 
 
 # ===========================================================================
@@ -927,7 +931,7 @@ func _build_order_row() -> void:
 	if has_builder:
 		specs.append(["STOP", "stop", "stop", "Stop current orders"])
 	for spec in specs:
-		var b := _make_command_button(String(spec[0]), String(spec[1]), Vector2(76, 40), String(spec[3]))
+		var b := _make_command_button(String(spec[0]), String(spec[1]), Vector2(74, 46), String(spec[3]))
 		var action := String(spec[2])
 		b.pressed.connect(func() -> void: request_command.emit(action))
 		_orders_row.add_child(b)
