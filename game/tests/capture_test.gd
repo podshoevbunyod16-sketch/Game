@@ -5,6 +5,8 @@ extends Node
 ##
 ##   xvfb-run godot --path . --rendering-driver opengl3 -- --test=capture
 
+const NavGrid := preload("res://game/core/nav_grid.gd")
+
 var shell
 var failed := 0
 var out_dir := "res://screenshots"
