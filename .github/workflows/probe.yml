@@ -56,6 +56,13 @@ jobs:
           # Boot the real main scene headless for a few frames. Type errors that
           # only surface when a script is instantiated appear here.
           timeout 180 .tools/godot --headless --path . --quit-after 90 -- --test=smoke > /tmp/smoke.log 2>&1 || true
+          # Render capture needs a window + GL: install a virtual display.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 > /dev/null 2>&1 || \
+            sudo apt-get install -y -qq xvfb libgl1 libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2 > /dev/null 2>&1
+          timeout 300 xvfb-run -a -s "-screen 0 1600x1000x24" \
+            .tools/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --test=capture > /tmp/capture.log 2>&1 || true
+          ls -la screenshots 2>/dev/null | head
           echo "=== SMOKE LOG ==="
           cat /tmp/smoke.log
           timeout 60 .tools/godot --headless --path . --quit-after 90 > /tmp/load.log 2>&1 || true
@@ -99,6 +106,10 @@ jobs:
             echo "_smoke log (head):_"
             echo '```'
             grep -vE "^\[|reimport|loading_editor|update_scripts|DONE" /tmp/smoke.log 2>/dev/null | head -400 | cut -c1-280
+            echo '```'
+            echo "_capture log:_"
+            echo '```'
+            grep -vE "^$" /tmp/capture.log 2>/dev/null | tail -44 | cut -c1-280
             echo '```'
             echo "_smoke failures + diagnostics:_"
             echo '```'
