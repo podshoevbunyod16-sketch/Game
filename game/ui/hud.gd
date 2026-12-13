@@ -437,6 +437,7 @@ func _enforce_deck_size() -> void:
 	if w <= 0.0 or h <= 0.0:
 		return
 	var need := maxf(_deck_height, _deck.get_combined_minimum_size().y)
+	need = minf(need, h * 0.6)
 	if not is_equal_approx(_deck.size.y, need) or not is_equal_approx(_deck.size.x, w):
 		_deck.position = Vector2(0, h - need)
 		_deck.size = Vector2(w, need)
@@ -447,7 +448,7 @@ func deploy_deck(w: float, h: float) -> void:
 	# Never ratchet _deck_height itself: it is the design hint, and a transiently
 	# tall context menu would permanently inflate the deck. Compute the needed
 	# height fresh instead.
-	var need := maxf(_deck_height, _deck.get_combined_minimum_size().y)
+	var need := minf(maxf(_deck_height, _deck.get_combined_minimum_size().y), h * 0.6)
 	_deck.position = Vector2(0, h - need)
 	_deck.size = Vector2(w, need)
 	_deck_hbox.size = Vector2(w, need)
@@ -927,14 +928,8 @@ func _build_base_context(cc: Dictionary) -> void:
 			b2.pressed.connect(func() -> void: request_queue.emit(handle, uid))
 			row2.add_child(b2)
 		_context_box.add_child(row2)
-		var row3 := _row()
-		var sel := _button("SELECT BUILDER", "dozer", 132, 40, "Select your builder to construct structures")
-		sel.pressed.connect(func() -> void: request_command.emit("select_builder"))
-		row3.add_child(sel)
-		var all := _button("SELECT ARMY", "infantry", 122, 40, "Select every combat unit")
-		all.pressed.connect(func() -> void: request_command.emit("select_army"))
-		row3.add_child(all)
-		_context_box.add_child(row3)
+		# SELECT BUILDER / SELECT ARMY live in the shared global order row below;
+		# duplicating them here made the deck show the same two buttons twice.
 
 
 func _build_order_row() -> void:
