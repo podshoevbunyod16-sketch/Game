@@ -117,7 +117,7 @@ func _setup_environment() -> void:
 	_env.environment = environment
 	_sun = DirectionalLight3D.new()
 	_sun.light_color = pal.get("sun", Color("fff1d6"))
-	_sun.light_energy = float(pal.get("sun_energy", 1.2)) * 0.62
+	_sun.light_energy = 0.0
 	_sun.shadow_enabled = preset >= 1
 	_sun.directional_shadow_max_distance = 260.0
 	_sun.directional_shadow_split_1 = 0.12
