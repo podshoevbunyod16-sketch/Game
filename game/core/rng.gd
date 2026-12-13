@@ -1,0 +1,82 @@
+extends RefCounted
+## Small deterministic xorshift RNG. JS-style seeds keep map generation stable
+## across platforms and engine versions (unlike RandomNumberGenerator, whose
+## algorithm may change between engine releases).
+
+var _state: int = 0x9E3779B9
+
+
+func _init(seed_value: int = 12345) -> void:
+	_state = seed_value & 0xFFFFFFFF
+	if _state == 0:
+		_state = 0x9E3779B9
+
+
+func next_uint() -> int:
+	var x := _state
+	x ^= (x << 13) & 0xFFFFFFFF
+	x ^= x >> 17
+	x ^= (x << 5) & 0xFFFFFFFF
+	_state = x & 0xFFFFFFFF
+	return _state
+
+
+func randf() -> float:
+	return float(next_uint()) / 4294967296.0
+
+
+func randi_range(lo: int, hi: int) -> int:
+	if hi <= lo:
+		return lo
+	return lo + int(randf() * float(hi - lo + 1))
+
+
+func randf_range(lo: float, hi: float) -> float:
+	return lo + randf() * (hi - lo)
+
+
+func chance(p: float) -> bool:
+	return randf() < p
+
+
+func pick(arr: Array):
+	if arr.is_empty():
+		return null
+	return arr[randi_range(0, arr.size() - 1)]
+
+
+func shuffled(arr: Array) -> Array:
+	var out := arr.duplicate()
+	for i in range(out.size() - 1, 0, -1):
+		var j := randi_range(0, i)
+		var tmp = out[i]
+		out[i] = out[j]
+		out[j] = tmp
+	return out
+
+
+## 2D value noise baked from an integer lattice seed; smooth bilinear blend.
+func value_noise_2d(x: float, y: float, freq: float, seed_offset: int) -> float:
+	var fx := x * freq
+	var fy := y * freq
+	var x0 := int(floor(fx))
+	var y0 := int(floor(fy))
+	var tx := fx - float(x0)
+	var ty := fy - float(y0)
+	tx = tx * tx * (3.0 - 2.0 * tx)
+	ty = ty * ty * (3.0 - 2.0 * ty)
+	var v00 := _hash01(x0, y0, seed_offset)
+	var v10 := _hash01(x0 + 1, y0, seed_offset)
+	var v01 := _hash01(x0, y0 + 1, seed_offset)
+	var v11 := _hash01(x0 + 1, y0 + 1, seed_offset)
+	var a := lerpf(v00, v10, tx)
+	var b := lerpf(v01, v11, tx)
+	return lerpf(a, b, ty)
+
+
+func _hash01(ix: int, iy: int, seed_offset: int) -> float:
+	var h := (ix * 374761393 + iy * 668265263 + seed_offset * 2246822519) & 0xFFFFFFFF
+	h = (h ^ (h >> 13)) & 0xFFFFFFFF
+	h = (h * 1274126177) & 0xFFFFFFFF
+	h = (h ^ (h >> 16)) & 0xFFFFFFFF
+	return float(h) / 4294967296.0

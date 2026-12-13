@@ -1,0 +1,88 @@
+name: Godot RTS — validate, simulate, screenshot
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.6.2
+
+jobs:
+  test:
+    name: Headless simulation + render capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot engine
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .tools
+          curl -fsSL --retry 4 -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d .tools
+          mv ".tools/Godot_v${GODOT_VERSION}-stable_linux.x86_64" .tools/godot
+          chmod +x .tools/godot
+
+      - name: Verify engine
+        run: .tools/godot --headless --version
+
+      - name: Import project (compiles every GDScript)
+        run: |
+          set -o pipefail
+          .tools/godot --headless --path . --import 2>&1 | tee /tmp/import.log
+          ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/import.log
+
+      - name: Simulation smoke test (deterministic, no window)
+        run: |
+          set -o pipefail
+          .tools/godot --headless --path . -- --test=smoke 2>&1 | tee /tmp/smoke.log
+          ! grep -qE "^\s*FAIL" /tmp/smoke.log
+
+      - name: Install xvfb and GL libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 || \
+          sudo apt-get install -y -qq xvfb libgl1 libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2
+
+      - name: Render capture (real 3D + UI screenshots)
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1600x1000x24" \
+            .tools/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --test=capture 2>&1 | tee /tmp/capture.log
+          ! grep -qE "^\s*FAIL" /tmp/capture.log
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: warn
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-logs
+          path: |
+            /tmp/import.log
+            /tmp/smoke.log
+            /tmp/capture.log
+          if-no-files-found: ignore

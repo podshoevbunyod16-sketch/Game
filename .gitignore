@@ -13,3 +13,10 @@ android/local.properties
 *.aab
 *.jks
 *.keystore
+
+# Godot cache / tooling
+.tools/
+godot/.godot/
+godot/android/
+godot/export/
+godot/web/
