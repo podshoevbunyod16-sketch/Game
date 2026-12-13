@@ -687,12 +687,14 @@ func _make_command_button(title: String, icon_key: String, size: Vector2, toolti
 		var tex := TextureRect.new()
 		tex.texture = ic
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		var icon_size := minf(size.x, size.y) * 0.52
+		tex.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var icon_size := minf(size.x, size.y) * 0.44
 		tex.custom_minimum_size = Vector2(icon_size, icon_size)
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var stack := VBoxContainer.new()
 		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stack.alignment = BoxContainer.ALIGNMENT_CENTER
+		stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		stack.add_theme_constant_override("separation", 1)
 		stack.add_child(tex)
 		var lbl := Label.new()
@@ -701,7 +703,9 @@ func _make_command_button(title: String, icon_key: String, size: Vector2, toolti
 			txt = txt.substr(0, 12) + "…"
 		lbl.text = txt
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 10)
+		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.clip_text = true
+		lbl.custom_minimum_size = Vector2(0, 11)
 		lbl.add_theme_color_override("font_color", Theme2.TEXT_DIM)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stack.add_child(lbl)
