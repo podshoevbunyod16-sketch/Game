@@ -140,11 +140,6 @@ func _test_mesh_colours() -> void:
 					distinct[c.to_html(false)] = true
 		check(colours > 0, "%s mesh carries vertex colours (%d)" % [bid, colours])
 		check(distinct.size() >= 3, "%s mesh uses %d distinct colours" % [bid, distinct.size()])
-		var first := ""
-		for k in distinct:
-			first = k
-			break
-		info("MESHDBG %s surfaces=%d colours=%d first=%s all=%s" % [bid, mesh.get_surface_count(), distinct.size(), first, str(distinct.keys().slice(0, 4))])
 		# Reject an all-white build, which is what a lost colour channel looks like.
 		check(not (distinct.size() == 1 and distinct.has(Color(1, 1, 1).to_html(false))), "%s mesh is not flat white" % bid)
 	for uid in ["rifleman_usa", "crusader_usa", "humvee_usa"]:
