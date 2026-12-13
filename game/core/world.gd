@@ -1144,6 +1144,7 @@ func _do_harvest(u: Dictionary, dt: float) -> void:
 	if state == "to_field":
 		var upos3: Vector3 = u["pos"]
 		var field = _best_supply_field(upos3)
+		print("HARV dbg state=", state, " pos=", upos3, " field=", field)
 		if field == null:
 			u["order"] = ORD_IDLE
 			return

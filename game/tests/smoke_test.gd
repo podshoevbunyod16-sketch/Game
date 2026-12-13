@@ -86,11 +86,20 @@ func _test_terrain() -> void:
 	var t2 := TerrainGen.new()
 	t2.generate("dunes", 9031)
 	var same := true
-	for i in range(0, t.nav.heights.size(), 97):
+	var first_diff := -1
+	for i in t.nav.heights.size():
 		if absf(t.nav.heights[i] - t2.nav.heights[i]) > 0.0001:
 			same = false
+			first_diff = i
 			break
+	if first_diff >= 0:
+		info("first height mismatch at cell %d: %.4f vs %.4f" % [first_diff, t.nav.heights[first_diff], t2.nav.heights[first_diff]])
 	check(same, "terrain generation is deterministic")
+	var twins := true
+	for i in t.supplies.size():
+		if t.supplies[i]["cell"] != t2.supplies[i]["cell"]:
+			twins = false
+	check(twins, "supply layout is deterministic")
 	# All three maps generate.
 	for mid in ["dunes", "highway", "canyon"]:
 		var tm := TerrainGen.new()
@@ -105,6 +114,10 @@ func _test_pathfinding() -> void:
 	var from: Vector3 = t.nav.cell_to_world(t.starts[0])
 	var to: Vector3 = t.nav.cell_to_world(t.starts[1])
 	var path := t.nav.find_path(from, to)
+	info("path waypoints: %d" % path.size())
+	if path.size() <= 1:
+		info("  from cell %s walkable=%s | to cell %s walkable=%s" % [str(t.nav.world_to_cell(from)), str(t.nav.is_walkable(t.nav.world_to_cell(from))), str(t.nav.world_to_cell(to)), str(t.nav.is_walkable(t.nav.world_to_cell(to)))])
+		info("  direct line clear: %s" % str(t.nav._line_clear(t.nav.world_to_cell(from), t.nav.world_to_cell(to))))
 	check(path.size() > 1, "path across the map found (%d waypoints)" % path.size())
 	if path.size() > 1:
 		check(path[path.size() - 1].distance_to(to) < 8.0, "path ends near target")
