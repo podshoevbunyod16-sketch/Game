@@ -36,6 +36,7 @@ var _projectile_root: Node3D
 var _proj_pool: Array[MeshInstance3D] = []
 var _fx_root: Node3D
 var _fx_pool: Array[Dictionary] = []
+var _fx_seed: int = 12345
 var _selection_root: Node3D
 var _selection_rings: Array[MeshInstance3D] = []
 var _health_bars_root: Node3D
@@ -791,22 +792,28 @@ func _colored(base: Color, u: Dictionary, owner: int) -> Color:
 	# Tint ghost-less: the faction livery is already in the mesh; this adds a
 	# subtle team rim by tinting secondary surfaces. Keep it close to white so
 	# models stay authentic, and flash white when the unit fires.
+	# Instance colours MULTIPLY the authored vertex colours, so the neutral value
+	# is white. Anything above 1.0 blows the model out to a white silhouette.
 	var tint := Color(1, 1, 1, 1)
 	if float(u.get("fire_flash", 0.0)) > 0.0:
-		tint = Color(1.6, 1.5, 1.2, 1.0)
+		# Muzzle flash: warm the hull without leaving the valid colour range.
+		tint = Color(1.0, 0.94, 0.84, 1.0)
 	if owner == view_player:
-		tint = tint.lerp(Color(1.05, 1.08, 1.1, 1.0), 0.35)
+		# Friendly units read slightly cool/neutral.
+		tint = tint.lerp(Color(0.94, 0.98, 1.0, 1.0), 0.35)
 	else:
-		tint = tint.lerp(Color(1.1, 0.86, 0.82, 1.0), 0.3)
+		# Hostile units get a subtle red-livery shift.
+		tint = tint.lerp(Color(1.0, 0.88, 0.84, 1.0), 0.3)
 	return tint
 
 
 func _building_tint(base: Color, b: Dictionary, owner: int) -> Color:
 	var tint := Color(1, 1, 1, 1)
 	if not b["complete"]:
+		# Construction sites read as unpainted concrete.
 		tint = Color(0.72, 0.78, 0.82, 1.0)
 	if owner != view_player:
-		tint = tint.lerp(Color(1.12, 0.86, 0.8, 1.0), 0.25)
+		tint = tint.lerp(Color(1.0, 0.86, 0.8, 1.0), 0.25)
 	return tint
 
 
@@ -951,7 +958,7 @@ func _spawn_death(pos: Vector3, air: bool, building: bool) -> void:
 		_spawn_debris(pos)
 	if building:
 		for i in 3:
-			_spawn_billboard(pos + Vector3(randf_range(-2, 2), 1.0 + float(i), randf_range(-2, 2)), "fire", big * 0.6, 1.4, Color(1, 0.55, 0.2, 1))
+			_spawn_billboard(pos + Vector3(_fx_rand(-2.0, 2.0), 1.0 + float(i), _fx_rand(-2.0, 2.0)), "fire", big * 0.6, 1.4, Color(1, 0.55, 0.2, 1))
 
 
 func _spawn_beam(from: Vector3, to: Vector3, wclass: String) -> void:
@@ -1042,22 +1049,30 @@ func _spawn_ring(pos: Vector3, radius: float, life: float) -> void:
 	_add_fx_script(mi, {"life": life, "fade": true, "grow": radius * 2.0 + 1.0, "start_size": 1.0, "base_alpha": 0.8})
 
 
+## Presentation-only randomness: purely cosmetic jitter, seeded from the world
+## clock so screenshots and tests stay stable frame to frame.
+func _fx_rand(lo: float, hi: float) -> float:
+	_fx_seed = (_fx_seed * 1103515245 + 12345) & 0x7FFFFFFF
+	var unit := float(_fx_seed) / 2147483647.0
+	return lo + unit * (hi - lo)
+
+
 func _spawn_debris(pos: Vector3) -> void:
 	for i in 4:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		var s := randf_range(0.15, 0.45)
+		var s := _fx_rand(0.15, 0.45)
 		bm.size = Vector3(s, s, s)
 		mi.mesh = bm
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.22, 0.2, 0.18)
 		m.roughness = 1.0
 		mi.material_override = m
-		mi.position = pos + Vector3(randf_range(-0.6, 0.6), randf_range(0.4, 1.4), randf_range(-0.6, 0.6))
+		mi.position = pos + Vector3(_fx_rand(-0.6, 0.6), _fx_rand(0.4, 1.4), _fx_rand(-0.6, 0.6))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_fx_root.add_child(mi)
-		var dir := Vector3(randf_range(-1, 1), randf_range(0.6, 1.6), randf_range(-1, 1))
-		_add_fx_script(mi, {"life": randf_range(0.7, 1.3), "grow": 0.0, "start_size": 1.0, "vel": dir * randf_range(2.5, 5.5), "gravity": true})
+		var dir := Vector3(_fx_rand(-1.0, 1.0), _fx_rand(0.6, 1.6), _fx_rand(-1.0, 1.0))
+		_add_fx_script(mi, {"life": _fx_rand(0.7, 1.3), "grow": 0.0, "start_size": 1.0, "vel": dir * _fx_rand(2.5, 5.5), "gravity": true})
 
 
 func _add_fx_script(node: Node3D, cfg: Dictionary) -> void:
