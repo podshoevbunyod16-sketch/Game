@@ -99,7 +99,7 @@ func _setup_environment() -> void:
 	environment.ambient_light_color = pal.get("sky", Color("9fc4dd"))
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.tonemap_white = 1.0
-	environment.tonemap_exposure = 0.85
+	environment.tonemap_exposure = 0.62
 	var preset := 1
 	if _has_autoload():
 		preset = GameState.graphics_preset
@@ -161,7 +161,7 @@ func _build_terrain() -> void:
 	var chunk_cells := int(ceil(float(n) / float(TERRAIN_CHUNKS)))
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = false
+	mat.vertex_color_is_srgb = true
 	mat.roughness = 0.94
 	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	for cz in TERRAIN_CHUNKS:
@@ -766,7 +766,7 @@ func _make_unit_entry(uid: String, faction: String) -> Dictionary:
 	mmi.multimesh = mm
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = false
+	mat.vertex_color_is_srgb = true
 	mat.albedo_color = Color(1, 1, 1)
 	mat.roughness = 0.72
 	mat.metallic = 0.18
@@ -786,8 +786,9 @@ func _make_building_entry(bid: String, faction: String) -> Dictionary:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = false
-	mat.albedo_color = Color(0.35, 0.35, 0.35)
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.albedo_color = Color(1, 1, 1)
 	mat.roughness = 0.9
 	mat.metallic = 0.05
 	mmi.material_override = mat
