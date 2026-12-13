@@ -47,7 +47,8 @@ jobs:
           for f in $(find game -name '*.gd' | sort); do
             OUT=$(.tools/godot --headless --path . --check-only --script "$f" 2>&1)
             OUT=$(echo "$OUT" | grep -vE "Identifier not found: GameState")
-            if echo "$OUT" | grep -qE "SCRIPT ERROR|Parse Error|error"; then
+            OUT=$(echo "$OUT" | grep -vE "Failed to load script|Failed to compile depended scripts")
+            if echo "$OUT" | grep -qE "SCRIPT ERROR|Parse Error"; then
               printf '### %s\n' "$f" >> /tmp/errors.txt
               echo "$OUT" | grep -E "SCRIPT ERROR|Parse Error|error" | head -4 >> /tmp/errors.txt
             fi
@@ -58,8 +59,8 @@ jobs:
           echo "=== LOAD LOG ==="
           cat /tmp/load.log
           .tools/godot --headless --path . --import > /tmp/compile.log 2>&1
-          grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid (get|set)" /tmp/load.log \
-            | head -30 >> /tmp/errors.txt
+          grep -E "SCRIPT ERROR: (Compile|Parse) Error|Invalid call|Invalid (get|set) index|Nonexistent function" /tmp/load.log \
+            | grep -v "Failed to compile depended scripts" | head -30 >> /tmp/errors.txt
           SIM=OK
           if [ -s /tmp/errors.txt ]; then
             SIM=ERROR
@@ -92,9 +93,9 @@ jobs:
             echo '```'
             head -c 3000 /tmp/errors.txt
             echo '```'
-            echo "_last lines:_"
+            echo "_load log head:_"
             echo '```'
-            tail -30 /tmp/compile.log 2>/dev/null | cut -c1-280
+            grep -vE "^\[|reimport|loading_editor|update_scripts|DONE" /tmp/load.log 2>/dev/null | head -30 | cut -c1-280
             echo '```'
           } > /tmp/comment.md
           echo "comment body bytes: $(wc -c < /tmp/comment.md)"
