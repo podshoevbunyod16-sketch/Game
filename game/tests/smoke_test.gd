@@ -40,6 +40,7 @@ func run() -> void:
 	_test_economy_and_construction()
 	_test_fog()
 	_test_production_and_combat()
+	_test_orders_and_formations()
 	_test_ai_economy()
 	_test_air_units()
 	_test_defeat_and_victory()
@@ -351,6 +352,84 @@ func _test_production_and_combat() -> void:
 		var after = w.units.get(intruder["handle"], null)
 		var damaged := after == null or float(after["hp"]) < intruder_hp
 		check(damaged, "autonomous turret engaged an intruder")
+
+
+func _test_orders_and_formations() -> void:
+	print("-- orders + formations --")
+	var w := _mk_world(2, ["usa", "china"])
+	w.players[1]["ai"] = false
+	w.ai_controllers.clear()
+	var army: Array = []
+	for u in w.units.values():
+		if int(u["owner"]) == 0 and not u["builder"] and int(u["harvest_capacity"]) == 0:
+			army.append(int(u["handle"]))
+	check(army.size() >= 2, "army available for orders (%d)" % army.size())
+	if army.size() < 2:
+		return
+	var unit: Dictionary = w.units[army[0]]
+	var start: Vector3 = unit["pos"]
+
+	# MOVE
+	w.issue_move(army, start + Vector3(30, 0, 0))
+	check(int(unit["order"]) == 1, "move order accepted")  # ORD_MOVE
+	_tick_seconds(w, 3.0)
+	check(unit["pos"].distance_to(start) > 1.0, "move order moves the unit")
+
+	# Formation slots must be distinct and near the destination.
+	var dest: Vector3 = w.nav.nearest_walkable(start + Vector3(0, 0, 26))
+	for form in ["wedge", "line", "box"]:
+		w.set_formation(form)
+		var slots: Array = w._formation_slots(dest, 6, form)
+		check(slots.size() == 6, "%s formation gives 6 slots" % form)
+		var uniq := {}
+		for sl in slots:
+			uniq["%s" % sl] = true
+			check(sl.distance_to(dest) < 22.0, "%s slot is near the destination" % form)
+		check(uniq.size() == 6, "%s formation slots are distinct" % form)
+	w.set_formation("wedge")
+
+	# GUARD holds position.
+	w.issue_guard(army)
+	_tick_seconds(w, 1.0)
+	check(int(unit["order"]) == 6, "guard order accepted")  # ORD_GUARD
+
+	# PATROL oscillates between the post and the patrol point.
+	var post: Vector3 = unit["pos"]
+	var patrol_pt: Vector3 = w.nav.nearest_walkable(post + Vector3(16, 0, 0))
+	w.issue_patrol(army, patrol_pt)
+	check(int(unit["order"]) == 7, "patrol order accepted")  # ORD_PATROL
+	check(unit["patrol_target"].distance_to(patrol_pt) < 1.0, "patrol target stored")
+	var moved_out := false
+	for i in 40:
+		_tick_seconds(w, 0.5, 0.1)
+		if unit["pos"].distance_to(post) > 6.0:
+			moved_out = true
+			break
+	check(moved_out, "patrol moves the unit out")
+
+	# STOP clears everything.
+	w.issue_stop(army)
+	_tick_seconds(w, 0.5)
+	check(int(unit["order"]) == 0, "stop clears orders")
+	check(unit["target"] == 0, "stop clears the target")
+	check((unit["path"] as PackedVector3Array).is_empty(), "stop clears the path")
+
+	# ATTACK-MOVE keeps advancing while engaging.
+	var enemy: Dictionary = {}
+	for u in w.units.values():
+		if int(u["owner"]) == 1:
+			enemy = u
+			break
+	w.units[enemy["handle"]]["pos"] = unit["pos"] + Vector3(0, 0, 14)
+	w.issue_move(army, unit["pos"] + Vector3(0, 0, 30), true)
+	check(int(unit["order"]) == 3, "attack-move order accepted")  # ORD_ATTACK_MOVE
+	var engaged := false
+	for i in 30:
+		_tick_seconds(w, 0.3, 0.1)
+		if unit["target"] != 0 or float(unit["cooldown"]) > 0.0 or float(enemy["hp"]) < float(enemy["max_hp"]):
+			engaged = true
+			break
+	check(engaged, "attack-move engages enemies on the way")
 
 
 func _test_ai_economy() -> void:

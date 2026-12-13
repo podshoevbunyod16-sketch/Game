@@ -357,6 +357,9 @@ func _spawn_unit(owner: int, uid: String, pos: Vector3) -> Dictionary:
 		"veteran": 0,
 		"experience": 0.0,
 		"guard_pos": Vector3(pos.x, y, pos.z),
+		"patrol_origin": Vector3(pos.x, y, pos.z),
+		"patrol_target": Vector3.ZERO,
+		"patrol_outbound": true,
 		"guard_yaw": rng.next_float() * TAU,
 		"harvest_state": "idle",   # idle -> to_field -> harvesting -> to_base -> unloading
 		"harvest_load": 0,
@@ -436,9 +439,11 @@ func building_distance(b: Dictionary, p: Vector3) -> float:
 # ===========================================================================
 # COMMANDS (player input and AI both use these)
 # ===========================================================================
-func issue_move(handles: Array, dest: Vector3, attack_move: bool = false) -> void:
+func issue_move(handles: Array, dest: Vector3, attack_move: bool = false, formation: String = "") -> void:
 	dest = nav.nearest_walkable(dest)
-	var slots := _formation_slots(dest, handles.size())
+	if formation == "":
+		formation = current_formation
+	var slots: Array[Vector3] = _formation_slots(dest, handles.size(), formation)
 	var i := 0
 	for h in handles:
 		var u = units.get(h, null)
@@ -493,6 +498,49 @@ func issue_guard(handles: Array) -> void:
 		u["guard_yaw"] = u["yaw"]
 		u["path"] = PackedVector3Array()
 		u["path_index"] = 0
+
+
+## Patrol: walk to the patrol point, then walk back to the post the unit was
+## standing on when the order was given, forever, engaging anything on the way.
+func _do_patrol(u: Dictionary, dt: float) -> void:
+	if u["target"] != 0:
+		_do_attack_unit(u, dt)
+		return
+	var patrol_dest: Vector3 = u.get("patrol_target", Vector3.ZERO)
+	var home: Vector3 = u.get("patrol_origin", u["pos"])
+	if patrol_dest == Vector3.ZERO:
+		u["order"] = ORD_IDLE
+		return
+	var upos: Vector3 = u["pos"]
+	var heading_out: bool = bool(u.get("patrol_outbound", true))
+	var dest := patrol_dest if heading_out else home
+	var d := Vector2(upos.x - dest.x, upos.z - dest.z).length()
+	if d <= 3.0:
+		# Reached this end: turn around and head for the other one.
+		u["patrol_outbound"] = not heading_out
+		u["path"] = PackedVector3Array()
+		u["path_index"] = 0
+		return
+	if u["path"].is_empty():
+		u["path"] = nav.find_path(upos, dest)
+		u["path_index"] = 0
+	_follow_path(u, dt)
+
+
+func issue_patrol(handles: Array, point: Vector3) -> void:
+	for h in handles:
+		var u = units.get(h, null)
+		if u == null or u["harvest_capacity"] > 0 or u["builder"]:
+			continue
+		u["order"] = ORD_PATROL
+		u["patrol_origin"] = u["pos"]
+		u["patrol_target"] = point
+		u["patrol_outbound"] = true
+		u["target"] = 0
+		u["target_kind"] = ""
+		u["path"] = nav.find_path(u["pos"], point)
+		u["path_index"] = 0
+	_push_event({"type": "order_patrol", "count": handles.size(), "pos": point})
 
 
 func issue_stop(handles: Array) -> void:
@@ -1028,6 +1076,9 @@ func _update_units(dt: float) -> void:
 				_do_harvest(u, dt)
 			ORD_BUILD:
 				_do_build(u, dt)
+			ORD_PATROL:
+				_do_patrol(u, dt)
+				_auto_engage(u, dt)
 			ORD_REPAIR:
 				_do_repair(u, dt)
 			_:
@@ -2081,11 +2132,42 @@ func _push_event(e: Dictionary) -> void:
 	events.append(e)
 
 
-func _formation_slots(dest: Vector3, count: int) -> Array[Vector3]:
-	# A compact wedge/ring formation so groups do not pile on one point.
+## Formation presets (C&C-style): a tight blob, a wide line and a hollow box.
+var current_formation: String = "wedge"
+
+
+func set_formation(name: String) -> void:
+	if name in ["wedge", "line", "box"]:
+		current_formation = name
+
+
+func _formation_slots(dest: Vector3, count: int, formation: String = "wedge") -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if count <= 1:
 		out.append(dest)
+		return out
+	if formation == "line":
+		# Wide firing line facing the destination, so units do not block each
+		# other's line of fire.
+		var spacing_line := 2.9
+		var half := float(count - 1) * 0.5
+		for i in count:
+			var p := Vector3(dest.x + (float(i) - half) * spacing_line, 0.0, dest.z)
+			out.append(nav.nearest_walkable(p))
+		return out
+	if formation == "box":
+		# Hollow rectangle, corners filled first.
+		var cols := int(ceil(sqrt(float(count))))
+		var rows := int(ceil(float(count) / float(cols)))
+		var spacing_box := 3.4
+		var ox := dest.x - float(cols - 1) * spacing_box * 0.5
+		var oz := dest.z - float(rows - 1) * spacing_box * 0.5
+		for r in rows:
+			for c in cols:
+				if out.size() >= count:
+					break
+				var p := Vector3(ox + float(c) * spacing_box, 0.0, oz + float(r) * spacing_box)
+				out.append(nav.nearest_walkable(p))
 		return out
 	var spacing := 2.6
 	var rings := 1

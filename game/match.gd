@@ -678,12 +678,9 @@ func _execute_context_command(command: String, pos: Vector2) -> void:
 					world.issue_attack(_selection, int(target["handle"]), "building")
 				view.flash_order_marker(ground, Color(1.0, 0.35, 0.3, 0.9))
 		"patrol":
-			world.issue_move(_selection, ground)
-			for h in _selection:
-				var u = world.units.get(h, null)
-				if u != null:
-					u["order"] = world.ORD_PATROL
-					u["patrol_target"] = ground
+			world.issue_patrol(_selection, ground)
+			view.flash_order_marker(ground, Color(0.75, 0.85, 1.0, 0.85))
+			hud.flash_alert("PATROLLING", Theme2.CYAN)
 			hud.flash_alert("PATROLLING", Theme2.CYAN)
 
 
