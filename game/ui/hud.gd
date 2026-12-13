@@ -232,12 +232,13 @@ func _build_ui() -> void:
 
 	# Info column.
 	var info_col := VBoxContainer.new()
-	info_col.custom_minimum_size = Vector2(150, 0)
+	info_col.custom_minimum_size = Vector2(196, 0)
 	info_col.add_theme_constant_override("separation", 4)
 	_deck_hbox.add_child(info_col)
 	_selection_title = Theme2.style_label(Label.new(), 15, Theme2.TEXT, true)
 	_selection_title.text = "NO SELECTION"
 	_selection_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_selection_title.clip_text = true
 	info_col.add_child(_selection_title)
 	_selection_sub = Theme2.style_label(Label.new(), 11, Theme2.TEXT_DIM)
 	_selection_sub.text = "Tap a unit or building"
@@ -756,19 +757,25 @@ func _build_building_context(b: Dictionary) -> void:
 	var options: Array = world.get_production_options(my_player, b["handle"])
 	var building_def: Dictionary = GameData.BUILDINGS.get(b["id"], {})
 	if not b["complete"]:
+		# Keep the whole status on one bounded row: an unconstrained
+		# ProgressBar inside the expanding context column stretched across the
+		# entire deck and pushed the CANCEL button onto a second line.
 		var row := _row()
 		var lbl := Theme2.style_label(Label.new(), 13, Theme2.GOLD, true)
 		lbl.text = "UNDER CONSTRUCTION %d%%" % int(float(b["built"]))
+		lbl.custom_minimum_size = Vector2(190, 0)
 		row.add_child(lbl)
+		var pb := ProgressBar.new()
+		pb.max_value = 100.0
+		pb.value = float(b["built"])
+		pb.show_percentage = false
+		pb.custom_minimum_size = Vector2(150, 14)
+		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(pb)
 		var cancel := _button("CANCEL", "stop", 92, 36, "Cancel construction (75% refund)")
 		cancel.pressed.connect(func() -> void: request_menu.emit("cancel_build:%d" % b["handle"]))
 		row.add_child(cancel)
 		_context_box.add_child(row)
-		var pb := ProgressBar.new()
-		pb.max_value = 100.0
-		pb.value = float(b["built"])
-		pb.custom_minimum_size = Vector2(0, 14)
-		_context_box.add_child(pb)
 		# Still show the queue while building.
 		if not options.is_empty():
 			_build_production_row(options, b)
