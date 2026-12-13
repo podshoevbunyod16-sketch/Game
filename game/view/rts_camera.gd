@@ -28,7 +28,7 @@ var dragging_rotate := false
 var last_mouse := Vector2.ZERO
 # Touch state
 var _touches: Dictionary = {}
-var _touch_count := 0
+var _touch_count: int = 0
 var _pinch_start_dist := 0.0
 var _pinch_start_zoom := 58.0
 var _twist_start_angle := 0.0
@@ -92,22 +92,26 @@ func _input(event: InputEvent) -> void:
 			_touches.erase(st.index)
 		_touch_count = _touches.size()
 		if _touch_count == 2:
-			var pts := _touches.values()
-			_pinch_start_dist = (pts[0] as Vector2).distance_to(pts[1])
+			var pts: Array = _touches.values()
+			var p0: Vector2 = pts[0]
+			var p1: Vector2 = pts[1]
+			_pinch_start_dist = p0.distance_to(p1)
 			_pinch_start_zoom = zoom_target
-			_twist_start_angle = (pts[1] - pts[0]).angle()
+			_twist_start_angle = (p1 - p0).angle()
 			_twist_start_yaw = yaw_target
 		_touch_count = _touches.size()
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		_touches[sd.index] = sd.position
 		if _touches.size() == 2:
-			var pts2 := _touches.values()
-			var d := (pts2[0] as Vector2).distance_to(pts2[1])
+			var pts2: Array = _touches.values()
+			var q0: Vector2 = pts2[0]
+			var q1: Vector2 = pts2[1]
+			var d := q0.distance_to(q1)
 			if _pinch_start_dist > 1.0:
 				var factor := d / _pinch_start_dist
 				zoom_target = clampf(_pinch_start_zoom / maxf(0.2, factor), MIN_ZOOM, MAX_ZOOM)
-			var ang := (pts2[1] - pts2[0]).angle()
+			var ang := (q1 - q0).angle()
 			var dtheta := wrapf(ang - _twist_start_angle, -PI, PI)
 			yaw_target = _twist_start_yaw - dtheta * 0.8
 		elif _touches.size() == 1:
@@ -118,8 +122,10 @@ func _input(event: InputEvent) -> void:
 func start_two_finger_pan() -> void:
 	_pan_start = target
 	if _touches.size() >= 2:
-		var pts := _touches.values()
-		_two_finger_start = (pts[0] + pts[1]) * 0.5
+		var pts: Array = _touches.values()
+		var p0: Vector2 = pts[0]
+		var p1: Vector2 = pts[1]
+		_two_finger_start = (p0 + p1) * 0.5
 		_two_finger_target = target
 
 

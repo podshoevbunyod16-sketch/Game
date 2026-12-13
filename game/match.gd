@@ -510,7 +510,7 @@ func _on_request_build(bid: String) -> void:
 	if builder == null:
 		hud.flash_alert("NO BUILDER AVAILABLE", Theme2.HOSTILE)
 		return
-	var check := world.can_produce_building(my_player, bid)
+	var check: bool = world.can_produce_building(my_player, bid)
 	if not check:
 		hud.flash_alert("REQUIREMENTS NOT MET", Theme2.HOSTILE)
 		return
@@ -548,8 +548,8 @@ func _on_place_move(screen: Vector2) -> void:
 	var g = camera_rig.screen_to_ground(screen)
 	if g == null:
 		return
-	var cell := world.nav.world_to_cell(g)
-	var result := world.can_place_building(my_player, _build_bid, cell)
+	var cell: Vector2i = world.nav.world_to_cell(g)
+	var result: Dictionary = world.can_place_building(my_player, _build_bid, cell)
 	view.update_placement(cell, bool(result["ok"]))
 	hud.set_placement(true, _build_bid, bool(result["ok"]))
 
@@ -560,8 +560,8 @@ func _on_place_confirm(screen: Vector2) -> void:
 	var g = camera_rig.screen_to_ground(screen)
 	if g == null:
 		return
-	var cell := world.nav.world_to_cell(g)
-	var result := world.can_place_building(my_player, _build_bid, cell)
+	var cell: Vector2i = world.nav.world_to_cell(g)
+	var result: Dictionary = world.can_place_building(my_player, _build_bid, cell)
 	if not result["ok"]:
 		hud.flash_alert("CANNOT BUILD HERE — %s" % String(result["reason"]).to_upper(), Theme2.HOSTILE)
 		return

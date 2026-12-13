@@ -43,19 +43,26 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           set +e
+          : > /tmp/errors.txt
+          for f in $(find game -name '*.gd' | sort); do
+            OUT=$(.tools/godot --headless --path . --check-only --script "$f" 2>&1)
+            if echo "$OUT" | grep -qE "SCRIPT ERROR|Parse Error|error"; then
+              printf '### %s\n' "$f" >> /tmp/errors.txt
+              echo "$OUT" | grep -E "SCRIPT ERROR|Parse Error|error" | head -4 >> /tmp/errors.txt
+            fi
+          done
           .tools/godot --headless --path . --import > /tmp/compile.log 2>&1
           SIM=OK
-          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log; then
+          if [ -s /tmp/errors.txt ] || grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log; then
             SIM=ERROR
+          else
+            SIM=OK
           fi
           echo "compile status: $SIM"
           cat /tmp/compile.log | sed -n '1,240p'
           if [ "$SIM" = "ERROR" ]; then
-            grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log \
-              | head -12 > /tmp/errors.txt
             exit 1
           fi
-          echo "no compile errors" > /tmp/errors.txt
 
       - name: Publish diagnostics
         if: always()
