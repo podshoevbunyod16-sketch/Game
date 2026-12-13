@@ -20,7 +20,7 @@ func run() -> void:
 	shell.start_match({"faction": "usa", "opponent": "china", "map": "dunes", "difficulty": "normal", "starting_credits": 8000})
 	await _wait(1.2)
 	await _shot("02_match_start")
-	var session = shell._match
+	var session = shell._match as Node
 	if session == null:
 		_fail("match did not start")
 		return

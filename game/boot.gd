@@ -5,7 +5,7 @@ extends Node
 ##   -- --test=capture       run a scripted match and save screenshots, quit
 ##   -- --auto-start         boot straight into a 1v1 match (screenshots/CI)
 
-const Shell := preload("res://game/shell.gd")
+const ShellScript := preload("res://game/shell.gd")
 
 
 func _ready() -> void:
@@ -23,7 +23,7 @@ func _ready() -> void:
 		await runner.run()
 		get_tree().quit(0 if runner.failed == 0 else 1)
 		return
-	var shell := Shell.new()
+	var shell = ShellScript.new()
 	add_child(shell)
 	if test == "capture":
 		var cap := preload("res://game/tests/capture_test.gd").new()

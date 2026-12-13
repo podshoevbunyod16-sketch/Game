@@ -715,7 +715,7 @@ func _build_placement_context() -> void:
 
 
 func _build_building_context(b: Dictionary) -> void:
-	var options := world.get_production_options(my_player, b["handle"])
+	var options: Array = world.get_production_options(my_player, b["handle"])
 	var building_def: Dictionary = GameData.BUILDINGS.get(b["id"], {})
 	if not b["complete"]:
 		var row := _row()
@@ -803,7 +803,7 @@ func _build_construction_menu(builder_handle: int) -> void:
 	var close := _button("HIDE", "stop", 64, 30, "Close catalogue")
 	_build_menu_open = true
 	_context_box.add_child(title_row)
-	var list := world.buildable_list(my_player)
+	var list: Array = world.buildable_list(my_player)
 	var grid := GridContainer.new()
 	grid.columns = 5 if not _portrait else 4
 	grid.add_theme_constant_override("h_separation", 6)
@@ -845,7 +845,7 @@ func _build_base_context(cc: Dictionary) -> void:
 	t.text = "BASE COMMAND"
 	row.add_child(t)
 	_context_box.add_child(row)
-	var options := world.get_production_options(my_player, cc["handle"])
+	var options: Array = world.get_production_options(my_player, cc["handle"])
 	if not options.is_empty():
 		var row2 := _row()
 		for opt in options:

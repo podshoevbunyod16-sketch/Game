@@ -288,7 +288,7 @@ func _spawn_unit(owner: int, uid: String, pos: Vector3) -> Dictionary:
 		return {}
 	var handle := next_handle
 	next_handle += 1
-	var faction: String = players[owner]["faction"]
+	var faction: String = String(players[owner]["faction"])
 	var hp_mult := float(GameData.FACTIONS[faction].get("unit_hp", 1.0))
 	var hp := float(def.get("hp", 100)) * hp_mult
 	var is_air := bool(def.get("air", false))
@@ -1701,7 +1701,7 @@ func _check_victory() -> void:
 # FACTION HELPERS FOR UI / AI
 # ===========================================================================
 func buildable_list(owner: int) -> Array:
-	var faction: String = players[owner]["faction"]
+	var faction: String = String(players[owner]["faction"])
 	var out := []
 	for bid in GameData.BUILDINGS:
 		var def: Dictionary = GameData.BUILDINGS[bid]

@@ -44,7 +44,7 @@ static func _surface() -> ArrayMesh:
 
 
 static func _add_prim(mesh: ArrayMesh, shape: Mesh, xform: Transform3D, color: Color) -> void:
-	var arrays := shape.get_mesh_arrays()
+	var arrays: Array = shape.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var indices: PackedInt32Array = PackedInt32Array()
@@ -148,7 +148,7 @@ static func unit_mesh(uid: String, faction: String) -> ArrayMesh:
 		"crusader_usa":
 			_build_tank(mesh, hull, accent, "usa")
 		"humvee_mg_usa":
-			_build_aa_vehicle(mesh, hull, accent, "usa")
+			_build_aa_vehicle(mesh, hull, accent)
 		"comanche_usa", "mig_china":
 			_build_helicopter(mesh, hull, accent)
 		"aurora_usa":

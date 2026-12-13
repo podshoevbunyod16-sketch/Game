@@ -219,7 +219,7 @@ func _build_terrain_chunk(nav: NavGrid, x0: int, z0: int, x1: int, z1: int, cell
 			var c2: int = vert_index.get(Vector2i(x, z + 1), 0)
 			var d: int = vert_index.get(Vector2i(x + 1, z + 1), 0)
 			idx.append_array([a, c2, b, b, c2, d])
-	var arrays := []
+	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
@@ -348,7 +348,7 @@ func _make_rock_mesh(color: Color) -> ArrayMesh:
 
 
 func _append_colored(mesh: ArrayMesh, prim: Mesh, xform: Transform3D, color: Color) -> void:
-	var arrays := prim.get_mesh_arrays()
+	var arrays: Array = prim.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var indices: PackedInt32Array = PackedInt32Array()
@@ -534,7 +534,7 @@ func _build_fog() -> void:
 			var c := a + cols + 1
 			var d := c + 1
 			idx.append_array([a, c, b, b, c, d])
-	var arrays := []
+	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_TEX_UV] = uvs

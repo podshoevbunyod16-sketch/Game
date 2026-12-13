@@ -99,7 +99,6 @@ func _input(event: InputEvent) -> void:
 			_pinch_start_zoom = zoom_target
 			_twist_start_angle = (p1 - p0).angle()
 			_twist_start_yaw = yaw_target
-		_touch_count = _touches.size()
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		_touches[sd.index] = sd.position

@@ -6,7 +6,7 @@ extends Node
 const Theme2 := preload("res://game/ui/rts_theme.gd")
 const GameData := preload("res://game/core/game_data.gd")
 const Icons := preload("res://game/view/fx_textures.gd")
-const Match := preload("res://game/match.gd")
+const MatchScript := preload("res://game/match.gd")
 
 var _ui: CanvasLayer
 var _menu_root: Control
@@ -433,7 +433,7 @@ func start_match(overrides: Dictionary = {}) -> void:
 	_clear_menu()
 	if _menu_root != null:
 		_menu_root = null
-	_match = Match.new()
+	_match = MatchScript.new()
 	_match.setup(match_cfg)
 	add_child(_match)
 	_match.exit_to_menu.connect(_on_exit_to_menu)
