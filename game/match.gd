@@ -81,6 +81,7 @@ func _setup_scene() -> void:
 	camera_rig = CameraRig.new()
 	camera_rig.name = "CameraRig"
 	camera_rig.setup(battle_root, Vector2(float(world.nav.size) * 4.0, float(world.nav.size) * 4.0))
+	camera_rig.set_nav(world.nav)
 	battle_root.add_child(camera_rig)
 	# Frame the human base.
 	var cc = world.buildings.get(world.players[my_player]["command_center"], null)

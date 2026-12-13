@@ -13,6 +13,7 @@ const MAX_PITCH := -18.0
 
 var camera: Camera3D
 var world: Node3D
+var nav = null
 var bounds := Vector2(288.0, 288.0)
 var target := Vector3.ZERO
 var yaw := 0.0
@@ -45,6 +46,12 @@ var _follow_target: Node3D = null
 func setup(p_world: Node3D, p_bounds: Vector2) -> void:
 	world = p_world
 	bounds = p_bounds
+
+
+## Give the camera the walkable grid so screen picks can follow the terrain
+## heightfield instead of assuming a flat plane.
+func set_nav(p_nav) -> void:
+	nav = p_nav
 
 
 func _ready() -> void:
@@ -249,11 +256,28 @@ func screen_to_ground(screen: Vector2) -> Variant:
 		return null
 	var from := camera.project_ray_origin(screen)
 	var dir := camera.project_ray_normal(screen)
-	# Intersect with a plane at the average terrain height for speed.
-	var plane_y := 2.0
 	if dir.y > -0.0001:
 		return null
-	var t := (plane_y - from.y) / dir.y
-	if t < 0.0:
-		return null
-	return from + dir * t
+	# Terrain is a heightfield, not a flat plane: march the ray and refine against
+	# the sampled ground height so picking lands on the cell under the pointer.
+	var t := 0.0
+	var probe_y := 2.0
+	var hit := from + dir * ((probe_y - from.y) / dir.y)
+	for step in 6:
+		var h := 0.0
+		if nav != null:
+			h = nav.height_at(hit.x, hit.z)
+		var denom := dir.y
+		if absf(denom) < 0.0001:
+			break
+		t = (h - from.y) / denom
+		if t < 0.0:
+			return null
+		var next := from + dir * t
+		if next.distance_to(hit) < 0.75:
+			hit = next
+			break
+		hit = next
+	if nav != null:
+		hit.y = nav.height_at(hit.x, hit.z)
+	return hit
