@@ -1042,19 +1042,20 @@ func _camera_view_rect(n: int) -> Rect2:
 		return Rect2()
 	var rig = _camera_rig
 	var corners: Array[Vector3] = []
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
 	for sx in [0.0, 1.0]:
 		for sy in [0.0, 1.0]:
-			var sp := view.get_viewport().get_visible_rect().size * Vector2(sx, sy)
+			var sp: Vector2 = vp_size * Vector2(sx, sy)
 			var g = rig.screen_to_ground(sp)
 			if g != null:
 				corners.append(g)
 	if corners.size() < 4:
 		return Rect2()
-	var world_size := float(n) * 4.0
-	var minp := Vector2(1e20, 1e20)
-	var maxp := Vector2(-1e20, -1e20)
+	var world_size: float = float(n) * 4.0
+	var minp: Vector2 = Vector2(1e20, 1e20)
+	var maxp: Vector2 = Vector2(-1e20, -1e20)
 	for c in corners:
-		var p := Vector2(c.x / world_size, c.z / world_size)
+		var p: Vector2 = Vector2(c.x / world_size, c.z / world_size)
 		minp = Vector2(minf(minp.x, p.x), minf(minp.y, p.y))
 		maxp = Vector2(maxf(maxp.x, p.x), maxf(maxp.y, p.y))
 	var r := Rect2(minp * _minimap.size, (maxp - minp) * _minimap.size)
