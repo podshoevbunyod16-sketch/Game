@@ -57,9 +57,13 @@ func _build_background() -> void:
 	_menu_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_menu_root)
 	var bg := SkyBackground.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A plain Control has no size until it is inside a laid-out parent; pin it
+	# to the viewport so the procedural backdrop actually has an area to draw in.
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_menu_root.add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.size = bg.get_parent_area_size() if bg.size == Vector2.ZERO else bg.size
 
 
 func _build_menu() -> void:

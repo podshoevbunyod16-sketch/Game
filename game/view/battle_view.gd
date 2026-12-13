@@ -525,7 +525,7 @@ func _build_fog() -> void:
 			var wx := float(x) * sub
 			var wz := float(z) * sub
 			var h := nav.height_at(wx, wz)
-			verts.append(Vector3(wx, h + 2.4, wz))
+			verts.append(Vector3(wx, h + 0.55, wz))
 			uvs.append(Vector2(float(x) / float(cols), float(z) / float(rows)))
 	for z in rows:
 		for x in cols:
@@ -544,8 +544,8 @@ func _build_fog() -> void:
 	_fog_material = ShaderMaterial.new()
 	_fog_material.shader = preload("res://game/view/fog.gdshader")
 	_fog_material.set_shader_parameter("fog_tex", _make_fog_texture())
-	_fog_material.set_shader_parameter("fog_color", Color(0.04, 0.05, 0.06, 0.86))
-	_fog_material.set_shader_parameter("edge_color", Color(0.25, 0.35, 0.42, 0.0))
+	_fog_material.set_shader_parameter("fog_color", Color(0.035, 0.045, 0.055, 0.94))
+	_fog_material.set_shader_parameter("edge_color", Color(0.12, 0.16, 0.19, 0.0))
 	_fog_overlay = MeshInstance3D.new()
 	_fog_overlay.mesh = m
 	_fog_overlay.material_override = _fog_material
@@ -589,9 +589,11 @@ func _update_fog_texture() -> void:
 func _build_placement_preview() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
 	var bm := BoxMesh.new()
 	bm.size = Vector3(NavGrid.CELL * 0.92, 0.35, NavGrid.CELL * 0.92)
 	mm.mesh = bm
+	mm.use_colors = true
 	mm.instance_count = 16 * 16
 	_placement_preview = MultiMeshInstance3D.new()
 	_placement_preview.multimesh = mm
@@ -755,6 +757,7 @@ func _make_unit_entry(uid: String, faction: String) -> Dictionary:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
+	mat.albedo_color = Color(1, 1, 1)
 	mat.roughness = 0.72
 	mat.metallic = 0.18
 	mmi.material_override = mat
@@ -1147,7 +1150,6 @@ func update_placement(cell: Vector2i, valid: bool) -> void:
 			mm.set_instance_transform(k, Transform3D(basis, p + Vector3(0, 0.12, 0)))
 			mm.set_instance_color(k, color)
 			k += 1
-	mm.instance_count = maxi(1, k)
 	mm.visible_instance_count = k
 	_placement_preview.visible = true
 

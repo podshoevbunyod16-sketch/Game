@@ -15,8 +15,9 @@ var out_dir := "res://screenshots"
 func run() -> void:
 	print("=== capture test ===")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
-	await _wait(0.8)
-	# 1. Main menu
+	# The shell builds the menu lazily; drive the same entry point a player hits.
+	shell.show_menu(false)
+	await _wait(1.0)
 	await _shot("01_menu")
 	# 2. Enter a skirmish through normal shell flow.
 	shell.start_match({"faction": "usa", "opponent": "china", "map": "dunes", "difficulty": "normal", "starting_credits": 8000})
