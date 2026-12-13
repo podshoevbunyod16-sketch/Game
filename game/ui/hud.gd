@@ -891,6 +891,9 @@ func _build_order_row() -> void:
 		specs.append(["GUARD", "guard", "guard", "Hold position and guard"])
 		specs.append(["PATROL", "patrol", "patrol", "Patrol between two points"])
 		specs.append(["STOP", "stop", "stop", "Stop current orders"])
+		# Formations: a small segmented control, like C&C's stance buttons.
+		for f in [["WEDGE", "wedge"], ["LINE", "line"], ["BOX", "box"]]:
+			specs.append(["%s" % f[0], "formation", "form_%s" % f[1], "%s formation for the next move order" % String(f[0]).capitalize()])
 	if has_harvester:
 		specs.append(["HARVEST", "harvest", "harvest", "Automatically gather supplies"])
 	if has_builder:

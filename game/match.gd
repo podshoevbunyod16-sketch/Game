@@ -616,6 +616,10 @@ func _on_hud_command(command: String) -> void:
 					hud.flash_alert("TAP THE PATROL POINT", Theme2.CYAN)
 				"attack_move":
 					hud.flash_alert("TAP THE ASSAULT POINT", Theme2.GOLD)
+		"form_wedge", "form_line", "form_box":
+			var form := String(command).trim_prefix("form_")
+			world.set_formation(form)
+			hud.flash_alert("%s FORMATION" % form.to_upper(), Theme2.CYAN)
 		"guard":
 			world.issue_guard(_selection)
 			hud.flash_alert("GUARDING", Theme2.FRIENDLY)
