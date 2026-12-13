@@ -106,6 +106,9 @@ func run() -> void:
 		" orders_row size=", session.hud._orders_row.size,
 		" context_box=", _count_children(session.hud._context_box),
 		" deck=", session.hud._orders_row.is_visible_in_tree())
+	print("capture: screen=", session.hud._screen_size, " deck_h=", session.hud._deck_height,
+		" hud_size=", session.hud.size, " root=", session.hud._root.size,
+		" vp=", session.get_viewport().get_visible_rect().size)
 	print("capture: deck min=", session.hud._deck.get_combined_minimum_size(), " size=", session.hud._deck.size, " pos=", session.hud._deck.position)
 	for i in session.hud._deck_hbox.get_child_count():
 		var col: Node = session.hud._deck_hbox.get_child(i)
