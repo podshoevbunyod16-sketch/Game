@@ -225,6 +225,7 @@ func _test_economy_and_construction() -> void:
 	var bcell := _find_place_cell(w, 0, "barracks")
 	if bcell.x >= 0:
 		var bar := w.place_building(0, int(dozers[0]["handle"]), "barracks", bcell)
+		info("DBG barracks placed handle=%d cell=%s" % [int(bar.get("handle", 0)), str(bcell)])
 		_tick_seconds(w, 40.0)
 		var barracks = w.buildings.get(bar.get("handle", 0), null)
 		check(barracks != null and bool(barracks["complete"]), "barracks completed")
