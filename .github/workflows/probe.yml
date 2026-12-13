@@ -65,8 +65,11 @@ jobs:
         run: |
           set +e
           if [ ! -f /tmp/compile.log ]; then echo "probe did not run" > /tmp/errors.txt; fi
-          PR=$(gh pr list --head "$HEAD_BRANCH" --json number --jq '.[0].number' 2>/dev/null)
-          if [ -z "$PR" ]; then
+          ls -la /tmp/compile.log /tmp/errors.txt 2>&1
+          head -c 400 /tmp/errors.txt 2>&1
+          PR=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${HEAD_BRANCH}&state=open" --jq '.[0].number' 2>&1)
+          echo "PR=$PR branch=$HEAD_BRANCH"
+          if [ -z "$PR" ] || ! echo "$PR" | grep -qE '^[0-9]+$'; then
             echo "no PR for branch $HEAD_BRANCH"
             exit 0
           fi
