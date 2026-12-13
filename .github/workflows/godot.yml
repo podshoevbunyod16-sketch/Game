@@ -58,7 +58,8 @@ jobs:
         run: |
           set -o pipefail
           .tools/godot --headless --path . --import > /tmp/import.log 2>&1 || true
-          sed -n '1,400p' /tmp/import.log
+          echo "=== IMPORT LOG ==="
+          cat /tmp/import.log
           if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/import.log; then
             MSG=$(grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/import.log | head -4 | tr '\n' '|' | tr -cd '[:alnum:] ._:/,-|[]()#')
             echo "IMPORT-FAIL ${MSG:0:700}"
