@@ -149,7 +149,9 @@ func _test_pathfinding() -> void:
 
 func _test_economy_and_construction() -> void:
 	print("-- economy + construction --")
-	var w := _mk_world()
+	# 1 player only: this suite tests the player's own base flow, and a live
+	# opponent would kill units mid-assertion.
+	var w := _mk_world(1, ["usa"])
 	check(w.players.size() == 2, "two players")
 	var p: Dictionary = w.players[0]
 	check(int(p["credits"]) == 8000, "starting credits honoured")
@@ -176,19 +178,9 @@ func _test_economy_and_construction() -> void:
 	var credits_before := float(p["credits"])
 	var harv = harvesters[0]
 	var hd := int(harv["handle"])
-	var docks := 0
-	for b in w.buildings.values():
-		if int(b["owner"]) == 0:
-			docks += 1
-	info("DBG player0 buildings at start: %d" % docks)
 	w.issue_harvest([hd], Vector2i(-1, -1), 0)
-	for step in 6:
-		_tick_seconds(w, 12.0)
-		var hu = w.units.get(hd, null)
-		if hu == null:
-			info("DBG harvester vanished")
-			break
-		info("DBG t+%ds state=%s load=%d pos=%s order=%d credits=%.0f" % [int((step + 1) * 12), str(hu["harvest_state"]), int(hu["harvest_load"]), str(hu["pos"]), int(hu["order"]), float(p["credits"])])
+	_tick_seconds(w, 72.0)
+	check(w.units.has(hd), "harvester survived its first runs")
 	_tick_seconds(w, 70.0)
 	check(float(p["credits"]) > credits_before, "harvesting delivered supplies (+%d)" % int(float(p["credits"]) - credits_before))
 	# Place a power plant, let the dozer construct it.
@@ -209,7 +201,6 @@ func _test_economy_and_construction() -> void:
 	var bcell := _find_place_cell(w, 0, "barracks")
 	if bcell.x >= 0:
 		var bar := w.place_building(0, int(dozers[0]["handle"]), "barracks", bcell)
-		info("DBG barracks placed handle=%d cell=%s" % [int(bar.get("handle", 0)), str(bcell)])
 		_tick_seconds(w, 40.0)
 		var barracks = w.buildings.get(bar.get("handle", 0), null)
 		check(barracks != null and bool(barracks["complete"]), "barracks completed")
@@ -217,33 +208,9 @@ func _test_economy_and_construction() -> void:
 			var opts := w.get_production_options(0, barracks["handle"])
 			check(not opts.is_empty(), "barracks offers units (%d)" % opts.size())
 			var units_before := w.player_unit_count(0)
-			var rifle_before := 0
-			for uu in w.units.values():
-				if int(uu["owner"]) == 0 and String(uu["id"]) == "rifleman_usa":
-					rifle_before += 1
-			w.events.clear()
 			var queued := w.queue_unit(barracks["handle"], String(opts[0]["id"]))
 			check(queued, "infantry queued")
-			info("DBG riflemen before=%d units_before=%d" % [rifle_before, units_before])
 			_tick_seconds(w, 12.0)
-			for ev in w.events:
-				info("DBG evt %s %s o=%s" % [String(ev.get("type", "?")), str(ev.get("handle", ev.get("id", ""))), str(ev.get("owner", "-"))])
-			info("DBG infantry: count=%d before=%d available_now=%d total=%d" % [w.player_unit_count(0), units_before, w.available_unit_room(0), w.units.size()])
-			info("DBG queue left=%d credits=%.0f" % [barracks["producing"].size(), float(p["credits"])])
-			var dbg_docks: Array = []
-			for bb in w.buildings.values():
-				if int(bb["owner"]) == 0:
-					dbg_docks.append("%s:%s" % [bb["id"], "C" if bb["complete"] else "B"])
-			info("DBG player0 structures: %s" % ", ".join(dbg_docks))
-			var dbg_units: Array = []
-			for uu in w.units.values():
-				if int(uu["owner"]) == 0:
-					dbg_units.append(String(uu["id"]))
-			info("DBG player0 units: %s" % ", ".join(dbg_units))
-			var dbg_all: Array = []
-			for bb in w.buildings.values():
-				dbg_all.append("%s#%d(o%d,%s)" % [bb["id"], int(bb["handle"]), int(bb["owner"]), "C" if bb["complete"] else "B"])
-			info("DBG all structures: %s" % ", ".join(dbg_all))
 			check(w.player_unit_count(0) > units_before, "infantry produced")
 
 
