@@ -37,6 +37,7 @@ var _proj_pool: Array[MeshInstance3D] = []
 var _fx_root: Node3D
 var _fx_pool: Array[Dictionary] = []
 var _fx_seed: int = 12345
+var _debug_done := false
 var _selection_root: Node3D
 var _selection_rings: Array[MeshInstance3D] = []
 var _health_bars_root: Node3D
@@ -626,6 +627,9 @@ func refresh() -> void:
 	_sync_entities()
 	_sync_projectiles()
 	_sync_fog()
+	if not _debug_done:
+		_debug_done = true
+		call_deferred("_debug_report")
 	_sync_selection()
 
 
@@ -638,6 +642,9 @@ func _process(delta: float) -> void:
 		_sync_entities()
 		_sync_projectiles()
 		_sync_fog()
+	if not _debug_done:
+		_debug_done = true
+		call_deferred("_debug_report")
 		_sync_selection()
 	_update_fx(delta)
 	if camera != null:
@@ -771,6 +778,23 @@ func _make_unit_entry(uid: String, faction: String) -> Dictionary:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(mmi)
 	return {"mmi": mmi, "mm": mm, "list": []}
+
+
+func _debug_report() -> void:
+	var reported := false
+	for b in world.buildings.values():
+		if not reported:
+			var owner := int(b["owner"])
+			var c: Color = _building_tint(world.players[owner]["color"], b, owner)
+			print("VIEWDBG tint=", c, " srgb=", c.is_srgb(), " player_color=", world.players[owner]["color"])
+			print("VIEWDBG mat vertex_color_is_srgb=true use_as_albedo=true tonemap=ACES exp=0.92 sun=", _sun.light_energy if _sun else -1.0)
+			reported = true
+	for key in _building_types:
+		var e: Dictionary = _building_types[key]
+		var m: MultiMesh = e["mm"]
+		if m.instance_count > 0 and m.use_colors:
+			print("VIEWDBG instance0=", m.get_instance_color(0), " visible=", m.visible_instance_count)
+			break
 
 
 func _make_building_entry(bid: String, faction: String) -> Dictionary:
