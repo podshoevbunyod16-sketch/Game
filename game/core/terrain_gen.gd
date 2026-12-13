@@ -54,7 +54,7 @@ var starts: Array = []       # [Vector2i cell] playable start positions
 var palette: Dictionary = {}
 
 
-func generate(id: String, match_seed: int) -> void:
+func generate(id: String, match_seed: int, shared_rng = null) -> void:
 	map_id = id
 	seed_value = match_seed
 	var map_def: Dictionary = GameData.MAPS.get(id, GameData.MAPS["dunes"])
@@ -62,7 +62,9 @@ func generate(id: String, match_seed: int) -> void:
 	palette = BIOME_PALETTE.get(biome, BIOME_PALETTE["desert"])
 	var n := int(map_def.get("size", 72))
 	nav.setup(n)
-	var rng := Rng.new(match_seed)
+	var rng = shared_rng
+	if rng == null:
+		rng = Rng.new(match_seed)
 	var starts_raw: Array = map_def.get("starts", [[14, 14], [57, 57]])
 	starts = []
 	for s in starts_raw:

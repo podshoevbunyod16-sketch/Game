@@ -86,7 +86,7 @@ func setup(p_map: String, p_seed: int, p_difficulty: String, total_players: int,
 	map_id = p_map
 	difficulty = p_difficulty
 	rng = Rng.new(p_seed)
-	terrain.generate(p_map, p_seed)
+	terrain.generate(p_map, p_seed, rng)
 	nav = terrain.nav
 	fog_grid = int(ceil(float(nav.size) / float(FOG_STEP)))
 	players = []
@@ -1143,8 +1143,12 @@ func _do_harvest(u: Dictionary, dt: float) -> void:
 		state = "to_field"
 	if state == "to_field":
 		var upos3: Vector3 = u["pos"]
-		var field = _best_supply_field(upos3)
-		print("HARV dbg state=", state, " pos=", upos3, " field=", field)
+		# Sticky field choice: keep the assigned field unless it was lost.
+		var field = _find_supply_field(int(u.get("field_cell_index", -1)))
+		if field == null:
+			field = _best_supply_field(upos3)
+			if field != null:
+				u["field_cell_index"] = _supply_index(field)
 		if field == null:
 			u["order"] = ORD_IDLE
 			return
@@ -1393,6 +1397,19 @@ func _nearest_dock(owner: int, pos: Vector3):
 			best_d = d
 			best = b
 	return best
+
+
+func _supply_index(field: Dictionary) -> int:
+	for i in terrain.supplies.size():
+		if terrain.supplies[i] == field:
+			return i
+	return -1
+
+
+func _find_supply_field(index: int):
+	if index < 0 or index >= terrain.supplies.size():
+		return null
+	return terrain.supplies[index]
 
 
 func _best_supply_field(pos: Vector3):

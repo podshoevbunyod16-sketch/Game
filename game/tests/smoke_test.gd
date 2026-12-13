@@ -111,6 +111,8 @@ func _test_pathfinding() -> void:
 	print("-- pathfinding --")
 	var t := TerrainGen.new()
 	t.generate("dunes", 77)
+	var sb := t.nav.find_path(t.nav.cell_to_world(t.starts[0]), t.nav.cell_to_world(t.starts[3]))
+	info("diag start p0->p3 waypoints: %d" % sb.size())
 	var from: Vector3 = t.nav.cell_to_world(t.starts[0])
 	var to: Vector3 = t.nav.cell_to_world(t.starts[1])
 	var path := t.nav.find_path(from, to)
