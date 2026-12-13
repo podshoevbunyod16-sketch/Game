@@ -59,11 +59,15 @@ static func _add_prim(mesh: ArrayMesh, shape: Mesh, xform: Transform3D, color: C
 		norms[i] = (basis * norms[i]).normalized()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Flat projected UVs: procedural meshes are untextured, but Godot needs a
+	# UV channel present before it will generate tangents/normals buffers.
 	for i in indices.size():
 		var vi := indices[i]
+		var v: Vector3 = verts[vi]
 		st.set_normal(norms[vi])
+		st.set_uv(Vector2(v.x * 0.25, v.z * 0.25))
 		st.set_color(color)
-		st.add_vertex(verts[vi])
+		st.add_vertex(v)
 	st.generate_tangents()
 	st.commit(mesh)
 
