@@ -40,7 +40,10 @@ func run() -> void:
 		# 5. Open placement of a power plant and hover a spot.
 		session._on_request_build("power_plant")
 		await _wait(0.4)
-		var screen := get_viewport().get_visible_rect().size * 0.5 + Vector2(80, -40)
+		# Aim at a cell that is legal *and* on screen: probe candidate cells
+		# around the base, project each to screen space, and keep the best one.
+		var screen := _legal_screen_cell(session, "power_plant")
+		print("capture: placement screen ", screen)
 		session._on_place_move(screen)
 		await _wait(0.4)
 		await _shot("05_placement_preview")
@@ -118,6 +121,31 @@ func run() -> void:
 	await _shot("11_phone_landscape_wide")
 	print("=== capture result: %d failures ===" % failed)
 	await _wait(0.2)
+
+
+func _legal_screen_cell(session, bid: String) -> Vector2:
+	var base: Vector3 = session.world.buildings[session.world.players[0]["command_center"]]["pos"]
+	var cam: Camera3D = session.camera_rig.camera
+	var best := Vector2(-1, -1)
+	var best_d := 1e20
+	var center := get_viewport().get_visible_rect().size * 0.5
+	for r in range(2, 12):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if absi(dx) != r and absi(dz) != r:
+					continue
+				var probe := base + Vector3(float(dx) * NavGrid.CELL, 0.0, float(dz) * NavGrid.CELL)
+				var cell: Vector2i = session.world.nav.world_to_cell(probe)
+				if not bool(session.world.can_place_building(0, bid, cell)["ok"]):
+					continue
+				var sp: Vector2 = cam.unproject_position(probe)
+				if not get_viewport().get_visible_rect().has_point(sp):
+					continue
+				var d := sp.distance_to(center)
+				if d < best_d:
+					best_d = d
+					best = sp
+	return best
 
 
 func _force_build(session, bid: String) -> void:
