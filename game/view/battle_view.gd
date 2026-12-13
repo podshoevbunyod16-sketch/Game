@@ -117,7 +117,7 @@ func _setup_environment() -> void:
 	_env.environment = environment
 	_sun = DirectionalLight3D.new()
 	_sun.light_color = pal.get("sun", Color("fff1d6"))
-	_sun.light_energy = 0.0
+	_sun.light_energy = float(pal.get("sun_energy", 1.2)) * 0.62
 	_sun.shadow_enabled = preset >= 1
 	_sun.directional_shadow_max_distance = 260.0
 	_sun.directional_shadow_split_1 = 0.12
@@ -125,7 +125,7 @@ func _setup_environment() -> void:
 	_sun.directional_shadow_blend_splits = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(_sun)
-	_sun.rotation_degrees = Vector3(-88, -38, 0)
+	_sun.rotation_degrees = Vector3(-52, -38, 0)
 	add_child(_env)
 	if preset >= 1:
 		var fill := DirectionalLight3D.new()
@@ -586,7 +586,7 @@ func _update_fog_texture() -> void:
 			if s == 2:
 				a = 0.0
 			elif s == 1:
-				a = 0.62
+				a = 0.34
 			else:
 				a = 1.0
 			if seen[i] == 0 and s == 0:

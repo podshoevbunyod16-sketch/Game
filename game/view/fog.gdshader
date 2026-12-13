@@ -6,8 +6,8 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 // a soft noisy edge. Kept deliberately cheap for mobile GPUs.
 
 uniform sampler2D fog_tex : filter_linear, repeat_disable;
-uniform vec4 fog_color : source_color = vec4(0.03, 0.04, 0.05, 0.88);
-uniform vec4 edge_color : source_color = vec4(0.2, 0.3, 0.38, 0.0);
+uniform vec4 fog_color : source_color = vec4(0.02, 0.03, 0.035, 0.9);
+uniform vec4 edge_color : source_color = vec4(0.05, 0.07, 0.08, 0.0);
 uniform float noise_amount : hint_range(0.0, 1.0) = 0.35;
 uniform float time_scale : hint_range(0.0, 4.0) = 0.6;
 
@@ -28,6 +28,7 @@ void fragment() {
 	a = clamp(a + (n - 0.5) * noise_amount * 0.25, 0.0, 1.0);
 	ALBEDO = mix(edge_color.rgb, fog_color.rgb, smoothstep(0.15, 0.85, a));
 	ALPHA = clamp(a * fog_color.a, 0.0, 1.0);
-	// Cheap emissive dust tint keeps the fog from being a flat black plane.
+	// Faint dust tint so explored-but-not-visible ground still reads as terrain
+	// under a veil rather than as a flat plate.
 	EMISSION = fog_color.rgb * 0.02;
 }

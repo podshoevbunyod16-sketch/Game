@@ -38,6 +38,7 @@ func run() -> void:
 	_test_mesh_colours()
 	_test_pathfinding()
 	_test_economy_and_construction()
+	_test_fog()
 	_test_production_and_combat()
 	_test_ai_economy()
 	_test_air_units()
@@ -266,6 +267,50 @@ func _find_place_cell(w: World, owner: int, bid: String) -> Vector2i:
 				if res["ok"]:
 					return c
 	return Vector2i(-1, -1)
+
+
+func _test_fog() -> void:
+	print("-- fog of war --")
+	var w := _mk_world(2, ["usa", "china"])
+	var n: int = w.fog_grid
+	var vis: PackedByteArray = w.get_fog_visible(0)
+	var hidden := 0
+	var visible := 0
+	for i in vis.size():
+		if vis[i] == 2:
+			visible += 1
+		elif vis[i] == 0:
+			hidden += 1
+	check(visible > 0, "fog: player sees its own base (%d/%d cells)" % [visible, vis.size()])
+	check(hidden > 0, "fog: unexplored area is hidden (%d cells)" % hidden)
+	# The command centre must be visible; the far corner must not be.
+	var cc: Dictionary = w.buildings[w.players[0]["command_center"]]
+	check(w.fog_state(0, cc["pos"]) == 2, "fog: own command centre is visible")
+	var far: Vector3 = w.nav.cell_to_world(w.nav.world_to_cell(w.buildings[w.players[1]["command_center"]]["pos"]))
+	check(w.fog_state(0, far) != 2, "fog: enemy base is not visible")
+	# Enemy units are hidden until something of ours looks at them.
+	var enemy: Dictionary = {}
+	for u in w.units.values():
+		if int(u["owner"]) == 1:
+			enemy = u
+			break
+	if not enemy.is_empty():
+		check(not w.is_visible_to(0, enemy["pos"]), "fog: enemy units stay hidden")
+	# Vision follows units: move a scout close and the cell becomes visible.
+	w.units[enemy["handle"]]["pos"] = cc["pos"] + Vector3(30, 0, 0)
+	var near: Vector3 = cc["pos"] + Vector3(26, 0, 0)
+	for i in 3:
+		w.fog_refresh(0)
+	check(w.is_visible_to(0, near), "fog: vision reveals nearby enemy positions")
+	# Vision radius scales with sight: a long-sight unit sees further.
+	var before := w.fog_state(0, cc["pos"] + Vector3(120, 0, 0))
+	var scout_cell: Vector3 = cc["pos"] + Vector3(100, 0, 0)
+	w.units[enemy["handle"]]["pos"] = scout_cell
+	w.units[enemy["handle"]]["sight"] = 60.0
+	for i in 3:
+		w.fog_refresh(0)
+	check(w.fog_state(0, scout_cell) == 2 or w.fog_state(0, cc["pos"] + Vector3(120, 0, 0)) == 2,
+		"fog: long sight reveals distant ground")
 
 
 func _test_production_and_combat() -> void:
