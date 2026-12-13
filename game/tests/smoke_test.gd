@@ -8,6 +8,7 @@ extends Node
 const World := preload("res://game/core/world.gd")
 const GameData := preload("res://game/core/game_data.gd")
 const TerrainGen := preload("res://game/core/terrain_gen.gd")
+const Rng := preload("res://game/core/rng.gd")
 
 var failed := 0
 var passed := 0
@@ -85,7 +86,7 @@ func _test_terrain() -> void:
 	# Determinism: same seed, same heights.
 	# Sampled values, printed so the RNG itself can be checked against python.
 	info("rng sample: %d %d %d" % [Rng.new(9031).randi_range(0, 99), Rng.new(9031).randi_range(0, 99), Rng.new(9031).randf_range(0.0, 1.0)])
-	var rq := Rng.new(9031)
+	var rq: RefCounted = Rng.new(9031)
 	info("rng stream: %d %d %d" % [rq.randi_range(0, 99999), rq.randi_range(0, 99999), rq.randi_range(0, 99999)])
 	var t2 := TerrainGen.new()
 	t2.generate("dunes", 9031)
