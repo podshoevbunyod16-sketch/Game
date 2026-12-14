@@ -1,0 +1,150 @@
+name: Compile probe
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  pull-requests: write
+  issues: write
+
+env:
+  GODOT_VERSION: 4.6.2
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache engine
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: godot-${{ env.GODOT_VERSION }}-linux
+      - name: Fetch engine
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .tools
+          curl -fsSL --retry 5 --retry-all-errors -o /tmp/g.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d .tools
+          mv ".tools/Godot_v${GODOT_VERSION}-stable_linux.x86_64" .tools/godot
+          chmod +x .tools/godot
+      # Compile check. Diagnostics are also written into a sticky pull-request
+      # comment, which is always readable through the API.
+      - name: Compile and report
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set +e
+          : > /tmp/errors.txt
+          for f in $(find game -name '*.gd' | sort); do
+            OUT=$(.tools/godot --headless --path . --check-only --script "$f" 2>&1)
+            OUT=$(echo "$OUT" | grep -vE "Identifier not found: GameState")
+            OUT=$(echo "$OUT" | grep -vE "Failed to load script|Failed to compile depended scripts")
+            if echo "$OUT" | grep -qE "SCRIPT ERROR|Parse Error"; then
+              printf '### %s\n' "$f" >> /tmp/errors.txt
+              echo "$OUT" | grep -E "SCRIPT ERROR|Parse Error|error" | head -4 >> /tmp/errors.txt
+            fi
+          done
+          # Boot the real main scene headless for a few frames. Type errors that
+          # only surface when a script is instantiated appear here.
+          timeout 180 .tools/godot --headless --path . --quit-after 90 -- --test=smoke > /tmp/smoke.log 2>&1 || true
+          # Render capture needs a window + GL: install a virtual display.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 > /dev/null 2>&1 || \
+            sudo apt-get install -y -qq xvfb libgl1 libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2 > /dev/null 2>&1
+          timeout 300 xvfb-run -a -s "-screen 0 1600x1000x24" \
+            .tools/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --test=capture > /tmp/capture.log 2>&1 || true
+          ls -la screenshots 2>/dev/null | head
+          echo "=== SMOKE LOG ==="
+          cat /tmp/smoke.log
+          timeout 60 .tools/godot --headless --path . --quit-after 90 > /tmp/load.log 2>&1 || true
+          echo "=== LOAD LOG ==="
+          cat /tmp/load.log
+          .tools/godot --headless --path . --import > /tmp/compile.log 2>&1
+          grep -E "SCRIPT ERROR: (Compile|Parse) Error|Invalid call|Invalid (get|set) index|Nonexistent function|^\s*FAIL" /tmp/load.log /tmp/smoke.log \
+            | grep -v "Failed to compile depended scripts" | head -30 >> /tmp/errors.txt
+          SIM=OK
+          if [ -s /tmp/errors.txt ]; then
+            SIM=ERROR
+          else
+            SIM=OK
+          fi
+          echo "compile status: $SIM"
+          cat /tmp/compile.log | sed -n '1,240p'
+          if [ "$SIM" = "ERROR" ]; then
+            exit 1
+          fi
+
+      - name: Publish diagnostics
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set +e
+          if [ ! -f /tmp/compile.log ]; then echo "probe did not run" > /tmp/errors.txt; fi
+          echo "===== diagnosis start ====="
+          ls -la /tmp/compile.log /tmp/errors.txt
+          echo "branch=$HEAD_BRANCH repo=$GITHUB_REPOSITORY"
+          STATUS=OK
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/compile.log; then STATUS=FAILED; fi
+          # Never let a slow, older run overwrite a newer result.
+          BRANCH_HEAD=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_BRANCH}" --jq .sha 2>/dev/null)
+          echo "run sha=$GITHUB_SHA branch head=$BRANCH_HEAD"
+          if [ -n "$BRANCH_HEAD" ] && [ "$BRANCH_HEAD" != "$GITHUB_SHA" ]; then
+            echo "stale run — skipping publish"
+            exit 0
+          fi
+          # Build comment body.
+          {
+            echo "<!-- compile-probe -->"
+            echo "### Godot compile probe — $STATUS — ${GITHUB_SHA:0:7} — $(date -u +%H:%M:%SZ)"
+            echo '```'
+            head -c 3000 /tmp/errors.txt
+            echo '```'
+            echo "**Smoke:** $(grep -oE '=== RESULT: [0-9]+ passed, [0-9]+ failed ===' /tmp/smoke.log 2>/dev/null | tail -1)"
+            echo ''
+            echo "**Capture:** $(grep -oE '=== capture result: [0-9]+ failures ===' /tmp/capture.log 2>/dev/null | tail -1)"
+            echo ''
+            if grep -qE "^FAIL" /tmp/smoke.log 2>/dev/null; then
+              echo "_failing checks:_"
+              echo '```'
+              grep -E "^FAIL" /tmp/smoke.log | head -40 | cut -c1-300
+              echo '```'
+            fi
+            if grep -qE "SCRIPT ERROR|Parse Error" /tmp/compile.log 2>/dev/null; then
+              echo "_errors:_"
+              echo '```'
+              grep -E "SCRIPT ERROR|Parse Error" /tmp/compile.log | head -20 | cut -c1-300
+              echo '```'
+            fi
+          } > /tmp/comment.md
+          echo "comment body bytes: $(wc -c < /tmp/comment.md)"
+          # Primary channel: sticky PR comment.
+          PR=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${HEAD_BRANCH}" --jq '.[0].number')
+          echo "primary PR=$PR"
+          if echo "$PR" | grep -qE '^[0-9]+$'; then
+            CID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --jq '.[] | select(.body | startswith("<!-- compile-probe -->")) | .id' | head -1)
+            echo "existing comment=$CID"
+            if [ -n "$CID" ]; then
+              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${CID}" -F body=@/tmp/comment.md >/tmp/post.out 2>&1
+            else
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -F body=@/tmp/comment.md >/tmp/post.out 2>&1
+            fi
+            echo "post exit=$? out=$(cat /tmp/post.out | head -c 300)"
+          fi
+          # Secondary channel: push the rendered screenshots to a scratch branch
+          # so they can be downloaded without the Actions artifact API.
+          ls screenshots 2>&1 | head -4
+          python3 tools/publish_screens.py
+          echo "===== diagnosis end ====="
+          exit 0

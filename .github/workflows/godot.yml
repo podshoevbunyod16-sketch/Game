@@ -1,0 +1,125 @@
+name: Godot RTS — validate, simulate, screenshot
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.6.2
+
+jobs:
+  test:
+    name: Headless simulation + render capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot engine
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .tools
+          curl -fsSL --retry 4 -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d .tools
+          mv ".tools/Godot_v${GODOT_VERSION}-stable_linux.x86_64" .tools/godot
+          chmod +x .tools/godot
+
+      - name: Verify engine
+        run: .tools/godot --headless --version
+
+      # Publish diagnostics in the workflow run NAME, which the API always
+      # exposes (artifacts and logs may be blocked on some networks).
+      - name: Report toolchain
+        run: |
+          echo "Godot: $(.tools/godot --headless --version 2>&1 | tr -d '\n')"
+          echo "Files: $(find . -name '*.gd' | wc -l) GDScript, $(find . -name '*.tscn' | wc -l) scenes"
+
+      # Godot logs compile errors to stdout; echo anything serious into the
+      # step annotation so failures are readable from the Actions API without
+      # downloading artifacts.
+      - name: Import project (compiles every GDScript)
+        run: |
+          set -o pipefail
+          .tools/godot --headless --path . --import > /tmp/import.log 2>&1 || true
+          echo "=== IMPORT LOG ==="
+          cat /tmp/import.log
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/import.log; then
+            MSG=$(grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR: Failed" /tmp/import.log | head -4 | tr '\n' '|' | tr -cd '[:alnum:] ._:/,-|[]()#')
+            echo "IMPORT-FAIL ${MSG:0:700}"
+            gh run edit $GITHUB_RUN_ID --name "IMPORT-FAIL ${MSG:0:700}" 2>/dev/null || \
+              gh api -X PATCH repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} -f name="IMPORT-FAIL ${MSG:0:700}" || true
+            echo "::error::GDScript compile errors detected"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Simulation smoke test (deterministic, no window)
+        run: |
+          set -o pipefail
+          .tools/godot --headless --path . -- --test=smoke > /tmp/smoke.log 2>&1 || true
+          grep -vE "^$" /tmp/smoke.log | tail -160
+          if grep -qE "SCRIPT ERROR|Parse Error|^\s*FAIL" /tmp/smoke.log; then
+            MSG=$(grep -E "^\s*FAIL|SCRIPT ERROR|Parse Error" /tmp/smoke.log | head -4 | tr '\n' '|' | tr -cd '[:alnum:] ._:/,-|[]()#')
+            gh api -X PATCH repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} -f name="SMOKE-FAIL ${MSG:0:700}" || true
+            echo "::error::simulation smoke test failed"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install xvfb and GL libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 || \
+          sudo apt-get install -y -qq xvfb libgl1 libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2
+
+      - name: Render capture (real 3D + UI screenshots)
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1600x1000x24" \
+            .tools/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --test=capture > /tmp/capture.log 2>&1 || true
+          grep -vE "^$" /tmp/capture.log | tail -120
+          if grep -qE "SCRIPT ERROR|Parse Error|^\s*FAIL" /tmp/capture.log; then
+            MSG=$(grep -E "^\s*FAIL|SCRIPT ERROR|Parse Error" /tmp/capture.log | head -4 | tr '\n' '|' | tr -cd '[:alnum:] ._:/,-|[]()#')
+            gh api -X PATCH repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} -f name="CAPTURE-FAIL ${MSG:0:700}" || true
+            echo "::error::render capture failed"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: warn
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-logs
+          path: |
+            /tmp/import.log
+            /tmp/smoke.log
+            /tmp/capture.log
+          if-no-files-found: ignore
