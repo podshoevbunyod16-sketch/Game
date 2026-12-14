@@ -633,6 +633,26 @@ func can_produce_building(owner: int, bid: String) -> bool:
 	return has
 
 
+## Why a structure cannot be built right now, in the player's words. The vague
+## "Requirement missing" alert told the player nothing about what to build first.
+func build_requirement_text(owner: int, bid: String) -> String:
+	var def: Dictionary = GameData.BUILDINGS.get(bid, {})
+	if def.is_empty():
+		return "Unknown structure"
+	var pl: Dictionary = players[owner]
+	if String(def.get("faction", "")) != String(pl["faction"]):
+		return "%s cannot build that" % String(GameData.FACTIONS[pl["faction"]]["short"])
+	if bid == _command_center_id(pl["faction"]):
+		return "Only one command center per base"
+	if _count_buildings(owner) >= MAX_BUILDINGS_PER_PLAYER:
+		return "Structure limit reached (%d)" % MAX_BUILDINGS_PER_PLAYER
+	var req := String(def.get("requires", ""))
+	if req != "" and not _has_completed_building(owner, req):
+		var req_name := String(GameData.BUILDINGS.get(req, {}).get("name", req))
+		return "Requires %s" % req_name
+	return "Cannot build that"
+
+
 func _has_completed_building(owner: int, bid: String) -> bool:
 	if bid == "":
 		return true
@@ -702,7 +722,7 @@ func place_building(owner: int, builder_handle: int, bid: String, cell: Vector2i
 	if def.is_empty() or u == null or not u["builder"] or u["owner"] != owner:
 		return {}
 	if not can_produce_building(owner, bid):
-		_push_event({"type": "alert", "owner": owner, "text": "Requirement missing"})
+		_push_event({"type": "alert", "owner": owner, "text": build_requirement_text(owner, bid)})
 		return {}
 	var check := can_place_building(owner, bid, cell)
 	if not check["ok"]:

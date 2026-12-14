@@ -212,6 +212,14 @@ func _test_economy_and_construction() -> void:
 				harvesters.append(u)
 	check(not dozers.is_empty(), "builder (dozer) spawned")
 	check(not harvesters.is_empty(), "harvester spawned")
+	# Requirement messages must name what is actually missing: the old alert just
+	# said "Requirement missing", which told the player nothing.
+	var war_factory_req := w.build_requirement_text(0, "war_factory")
+	check(war_factory_req.contains("Barracks"), "missing-requirement alert names the prerequisite (%s)" % war_factory_req)
+	var cc_req := w.build_requirement_text(0, "command_center")
+	check(cc_req.contains("command center"), "second-CC alert explains the limit (%s)" % cc_req)
+	var wrong_faction := w.build_requirement_text(0, "barracks_china")
+	check(wrong_faction != "" and not wrong_faction.contains("unknown"), "cross-faction build is explained (%s)" % wrong_faction)
 	# Can't build without power; can build with it.
 	check(w.can_produce_building(0, "power_plant"), "power plant unlocked")
 	check(not w.can_produce_building(0, "war_factory"), "war factory locked until barracks")
