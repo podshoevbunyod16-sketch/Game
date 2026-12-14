@@ -20,3 +20,7 @@ godot/.godot/
 godot/android/
 godot/export/
 godot/web/
+
+# Capture-test output and legacy scratch previews (published to the ci-screens
+# branch by CI instead of being committed here).
+screenshots/
