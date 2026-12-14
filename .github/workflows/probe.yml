@@ -111,22 +111,22 @@ jobs:
             echo '```'
             head -c 3000 /tmp/errors.txt
             echo '```'
-            echo "_smoke log (head):_"
-            echo '```'
-            grep -vE "^\[|reimport|loading_editor|update_scripts|DONE" /tmp/smoke.log 2>/dev/null | head -400 | cut -c1-280
-            echo '```'
-            echo "_capture log:_"
-            echo '```'
-            grep -E "^(PASS|FAIL|saved|=== capture|capture:)" /tmp/capture.log 2>/dev/null | head -30 | cut -c1-200
-            echo '```'
-            echo "_capture errors:_"
-            echo '```'
-            grep -E "SCRIPT ERROR|ERROR:|at: " /tmp/capture.log 2>/dev/null | head -30 | cut -c1-200
-            echo '```'
-            echo "_smoke failures + diagnostics:_"
-            echo '```'
-            grep -E "FAIL|DBG|waypoints|mismatch" /tmp/smoke.log | grep -v complete_production | head -60 | cut -c1-300
-            echo '```'
+            echo "**Smoke:** $(grep -oE '=== RESULT: [0-9]+ passed, [0-9]+ failed ===' /tmp/smoke.log 2>/dev/null | tail -1)"
+            echo ''
+            echo "**Capture:** $(grep -oE '=== capture result: [0-9]+ failures ===' /tmp/capture.log 2>/dev/null | tail -1)"
+            echo ''
+            if grep -qE "^FAIL" /tmp/smoke.log 2>/dev/null; then
+              echo "_failing checks:_"
+              echo '```'
+              grep -E "^FAIL" /tmp/smoke.log | head -40 | cut -c1-300
+              echo '```'
+            fi
+            if grep -qE "SCRIPT ERROR|Parse Error" /tmp/compile.log 2>/dev/null; then
+              echo "_errors:_"
+              echo '```'
+              grep -E "SCRIPT ERROR|Parse Error" /tmp/compile.log | head -20 | cut -c1-300
+              echo '```'
+            fi
           } > /tmp/comment.md
           echo "comment body bytes: $(wc -c < /tmp/comment.md)"
           # Primary channel: sticky PR comment.
