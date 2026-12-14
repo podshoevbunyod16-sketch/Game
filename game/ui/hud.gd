@@ -557,6 +557,8 @@ func _update_top(delta: float) -> void:
 
 
 func _update_selection_panel() -> void:
+	_health_bar.visible = true
+	_health_label.visible = true
 	if _selected_building != 0:
 		var b = world.buildings.get(_selected_building, null)
 		if b != null:
@@ -608,8 +610,12 @@ func _update_selection_panel() -> void:
 	_selection_title.text = "NO SELECTION"
 	_selection_sub.text = "Tap a unit or building"
 	_health_bar.value = 0.0
-	_health_label.text = "—"
+	_health_label.text = ""
 	_info_label.text = ""
+	# An empty health bar plus a bare dash under "NO SELECTION" read as a broken
+	# widget; hide the whole health readout until something is actually selected.
+	_health_bar.visible = false
+	_health_label.visible = false
 
 
 func _hp_text(obj: Dictionary) -> String:

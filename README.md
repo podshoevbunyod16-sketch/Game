@@ -49,7 +49,7 @@ The capture run needs a display; on a headless box use
 
 ## Tests
 
-`game/tests/smoke_test.gd` is a headless suite of **129 checks** covering the
+`game/tests/smoke_test.gd` is a headless suite of **132 checks** covering the
 deterministic RNG, nav grid and pathing, terrain generation, all resource and
 production rules, damage and armour tables, fog visibility, victory and defeat,
 order handling (including patrol oscillation and formation slot distinctness),
