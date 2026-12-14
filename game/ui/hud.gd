@@ -761,11 +761,16 @@ func _make_command_button(title: String, icon_key: String, size: Vector2, toolti
 func _build_placement_context() -> void:
 	var row := _row()
 	var def: Dictionary = GameData.BUILDINGS.get(String(_placement_state.get("bid", "")), {})
+	var ok_site: bool = _placement_state.get("valid", false)
 	var lbl := Theme2.style_label(Label.new(), 14, Theme2.GOLD, true)
 	lbl.text = "PLACING: %s" % String(def.get("name", "")).to_upper()
 	row.add_child(lbl)
-	var valid_lbl := Theme2.style_label(Label.new(), 13, Theme2.FRIENDLY if _placement_state.get("valid", false) else Theme2.HOSTILE, true)
-	valid_lbl.text = "VALID SITE" if _placement_state.get("valid", false) else "BLOCKED"
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(14, 0)
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
+	var valid_lbl := Theme2.style_label(Label.new(), 13, Theme2.FRIENDLY if ok_site else Theme2.HOSTILE, true)
+	valid_lbl.text = "✓ VALID SITE" if ok_site else "✕ BLOCKED"
 	row.add_child(valid_lbl)
 	_context_box.add_child(row)
 	var row2 := _row()

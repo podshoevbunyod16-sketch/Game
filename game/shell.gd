@@ -87,7 +87,7 @@ func _build_menu() -> void:
 	title2.text = "SANDSTORM"
 	v.add_child(title2)
 	var sub := Theme2.style_label(Label.new(), 14, Theme2.TEXT_DIM)
-	sub.text = "A 3D REAL-TIME STRATEGY GAME IN THE SPIRIT OF C&C GENERALS: ZERO HOUR"
+	sub.text = "A DESERT REAL-TIME STRATEGY GAME · THREE FACTIONS · FULL CAMPAIGN OF ONE SKIRMISH AT A TIME"
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.custom_minimum_size = Vector2(minf(760, 90), 0)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
